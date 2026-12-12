@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "claude-kit",
+  "description": "Garde-fous de code pour tous mes projets : vérifications à la fin d'une tâche, fichiers protégés, revue avant PR.",
+  "owner": {
+    "name": "Mada"
+  },
+  "plugins": [
+    {
+      "name": "kit",
+      "description": "Hooks (vérifs en fin de tâche, garde-fous), agents breaker et invariants, skills init et revue.",
+      "source": "./plugins/kit",
+      "category": "development"
+    }
+  ]
+}
