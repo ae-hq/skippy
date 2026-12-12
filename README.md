@@ -2,17 +2,20 @@
 
 Mes garde-fous de code, les mêmes dans tous mes projets, sans copie à maintenir.
 
+Les hooks sont un **filet** : ils attrapent tôt les erreurs courantes et font gagner du temps, mais une session peut les contourner. La **barrière**, c'est la CI qui lance les mêmes contrôles sans pouvoir être évitée, et un humain qui relit les zones rouges.
+
 ## Ce que fait le kit
 
 | Pièce | Rôle |
 |---|---|
-| Hook de fin de tâche | Typecheck, lint et tests liés aux fichiers modifiés ; refuse un test sauté ou un `ignore` ajouté sans `kit-allow: raison`. Renvoie Claude au travail **une fois** : pas de boucle sur un échec qu'il ne peut pas corriger. |
-| Hook garde-fou | Refuse la modification des fichiers qui définissent les garde-fous, et d'une migration **déjà présente sur la branche de base**. Une migration encore propre à la branche reste modifiable. |
+| Hook de fin de tâche | Typecheck, lint et tests liés aux fichiers modifiés. Signale un test sauté ou un `ignore` ajouté sans `kit-allow: raison`, un script de test ou une exclusion modifiés dans `package.json` / `pyproject.toml`, une ligne retirée du fichier d'invariants. Renvoie Claude au travail **une fois** : pas de boucle sur un échec qu'il ne peut pas corriger. |
+| Hook garde-fou (éditions et Bash) | Arrête la modification des fichiers qui définissent les vérifications (`CLAUDE.md`, configs de lint et de tests, CI…) et d'une migration **déjà sur la branche de base** (après un fetch de moins de 5 min). Côté Bash, c'est une heuristique sur le texte de la commande. |
 | Hook de format | Formate le fichier édité ; ne bloque jamais. |
-| Skill `kit:revue` | Avant une PR. Revue de bugs intégrée (`code-review`) dans tous les cas ; agents `invariants` et `breaker` en plus si la diff touche une zone rouge. Le niveau suit le risque, pas la taille. |
-| Skill `kit:init` | Écrit `.claude/kit.env` pour un projet. |
+| Job de CI `ci/kit-ci.sh` | La barrière : échoue si une PR modifie une migration déjà sur la base ; affiche les fichiers protégés modifiés et les lignes `kit-allow`. |
+| Skill `kit:revue` | Avant une PR. Revue de bugs intégrée (`code-review`) dans tous les cas, `invariants` et `breaker` en plus sur une zone rouge. Liste les exceptions (`kit-allow`, fichiers protégés) dans la PR. |
+| Skill `kit:init` | Écrit `.claude/kit.env` et propose le job de CI. |
 
-Un projet sans `.claude/kit.env` n'est pas touché : installer le kit ne change rien tant qu'on ne l'active pas.
+Un projet sans `.claude/kit.env` n'est pas touché.
 
 ## Installer, une fois par machine
 
@@ -23,7 +26,7 @@ claude plugin install kit@claude-kit
 
 ## Activer sur un projet
 
-Dans le projet : « lance kit:init ». Seul `.claude/kit.env` est ajouté au dépôt.
+Dans le projet : « lance kit:init ».
 
 ## Mettre à jour
 
@@ -31,12 +34,19 @@ Modifier ce dépôt, monter `version` dans `plugins/kit/.claude-plugin/plugin.js
 
 ```bash
 claude plugin marketplace update claude-kit
+claude plugin update kit@claude-kit
 ```
 
-Tous les projets ont la nouvelle version ; rien à recopier.
+Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement, recopie-le si `ci/kit-ci.sh` évolue.
+
+## Limites connues
+
+- Le garde-fou Bash lit le texte de la commande : un script qui écrit un fichier sans le nommer passe. La CI le rattrape pour les migrations ; pour les fichiers protégés, elle le signale dans la PR.
+- `kit-allow:` est déclaratif : Claude peut l'écrire. C'est voulu : l'exception est permise, mais `kit:revue` et la CI la mettent sous les yeux d'un humain.
+- Le typecheck tourne sur tout le projet : un dépôt qui a déjà des erreurs renvoie chaque tâche une fois. `kit:init` le signale.
 
 ## Pourquoi c'est construit comme ça
 
 - **Une seule source.** L'ancien kit était copié dans chaque dépôt et les copies divergeaient. Un plugin est le moyen prévu par Claude Code pour partager hooks, agents et skills entre projets.
-- **Rien de fragile.** Bash et git seulement (jq, python3 ou node pour lire le JSON, le premier trouvé). Pas d'identifiant de modèle daté : `opus` suit la dernière version. Pas de dépendance à installer.
-- **Ce qu'Anthropic maintient, on ne le refait pas.** La revue de bugs est le skill intégré, maintenu avec Claude Code. Le kit n'ajoute que ce qui manque : les invariants du projet et les tests qui cassent.
+- **Rien de fragile.** Bash et git (plus jq, python3 ou node pour lire le JSON). Pas d'identifiant de modèle daté. Pas de dépendance à installer.
+- **Ce qu'Anthropic maintient, on ne le refait pas.** La revue de bugs est le skill intégré. Le kit n'ajoute que ce qui manque : les invariants du projet et les tests qui cassent.

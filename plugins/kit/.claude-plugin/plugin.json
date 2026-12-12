@@ -1,6 +1,6 @@
 {
   "name": "kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Garde-fous de code portables : vérifs en fin de tâche, fichiers protégés, revue avant PR. Inactif dans un projet sans .claude/kit.env.",
   "author": {
     "name": "Mada"

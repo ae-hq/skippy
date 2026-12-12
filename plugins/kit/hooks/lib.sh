@@ -1,6 +1,16 @@
 # Shared by the kit hooks. Sourced, not run.
 # Every hook is a no-op outside a git repo or without .claude/kit.env:
 # installing the kit never changes a project that did not opt in.
+# The hooks are a net that catches mistakes early, not a barrier: the
+# barrier is CI (ci/kit-ci.sh) and a human reading the red zones.
+
+KIT_HOOKS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export KIT_HOOKS
+
+# Files that define how the work is checked: changing one could make a
+# failing check pass. Applied in every project; kit.env can replace it
+# (PROTECTED_DEFAULT) or add to it (PROTECTED_PATHS).
+KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|pytest\.ini|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|mypy\.ini|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
 
 kit_load() {
   KIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
@@ -8,11 +18,11 @@ kit_load() {
   cd "$KIT_ROOT" || return 1
   # shellcheck disable=SC1091
   . ./.claude/kit.env
+  PROTECTED_DEFAULT="${PROTECTED_DEFAULT-$KIT_PROTECTED_DEFAULT}"
   return 0
 }
 
-# Read one top-level or nested string field from the hook's JSON input.
-# kit_json '<json>' tool_input.file_path
+# Read one field (dotted path) from the hook's JSON input.
 kit_json() {
   local json="$1" path="$2"
   if command -v jq >/dev/null 2>&1; then
@@ -38,5 +48,37 @@ kit_base() {
   if [ -n "${KIT_BASE:-}" ]; then printf '%s' "$KIT_BASE"; return; fi
   local head
   head="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)"
-  printf '%s' "${head#origin/}" | grep . || printf 'main'
+  head="${head#origin/}"
+  printf '%s' "${head:-main}"
+}
+
+# Fetch the base branch at most every 5 minutes, failing fast offline: a
+# migration merged by someone else since the last fetch is then frozen too.
+kit_fresh_base() {
+  local base stamp now last
+  base="$(kit_base)"
+  stamp="$(git rev-parse --git-path kit-fetch-stamp 2>/dev/null)" || return 0
+  now="$(date +%s)"
+  last="$(cat "$stamp" 2>/dev/null || echo 0)"
+  [ $((now - last)) -lt 300 ] && return 0
+  GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o ConnectTimeout=5 -o BatchMode=yes" \
+    git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 fetch -q origin "$base" 2>/dev/null \
+    && printf '%s' "$now" > "$stamp"
+  return 0
+}
+
+# Is this repo-relative path protected?
+kit_protected() {
+  local rel="$1"
+  { [ -n "${PROTECTED_DEFAULT:-}" ] && printf '%s\n' "$rel" | grep -qE "$PROTECTED_DEFAULT"; } ||
+    { [ -n "${PROTECTED_PATHS:-}" ] && printf '%s\n' "$rel" | grep -qE "$PROTECTED_PATHS"; }
+}
+
+# Is this repo-relative path a migration already on the base branch?
+kit_frozen() {
+  local rel="$1" base
+  [ -n "${MIGRATIONS_REGEX:-}" ] && printf '%s\n' "$rel" | grep -qE "$MIGRATIONS_REGEX" || return 1
+  kit_fresh_base
+  base="$(kit_base)"
+  git cat-file -e "origin/${base}:${rel}" 2>/dev/null || git cat-file -e "${base}:${rel}" 2>/dev/null
 }
