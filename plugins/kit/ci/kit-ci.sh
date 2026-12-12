@@ -3,7 +3,8 @@
 # to .github/kit/kit-ci.sh and run on every PR (kit-ci.yml):
 #   - fails if the PR changes or deletes a migration already on the base;
 #   - lists, as warnings on the PR, the protected files it changes and the
-#     lines it adds with "kit-allow:", for the human reviewer.
+#     code lines it adds with "kit-allow:" (docs that explain the rule are
+#     skipped), for the human reviewer.
 # Usage: bash .github/kit/kit-ci.sh <base branch>   (needs the base fetched)
 set -uo pipefail
 
@@ -37,7 +38,7 @@ done < <(git diff --name-status -M "$range")
 git diff -U0 "$range" | awk '
   /^\+\+\+ b\// { file = substr($0, 7); next }
   /^@@/ { split($3, a, ","); line = substr(a[1], 2); next }
-  /^\+/ { if ($0 ~ /kit-allow:/) printf "::warning file=%s,line=%s::Exception kit-allow : %s\n", file, line, substr($0, 2); line++; next }
+  /^\+/ { if ($0 ~ /kit-allow:/ && file !~ /\.(md|mdx|txt)$/) printf "::warning file=%s,line=%s::Exception kit-allow : %s\n", file, line, substr($0, 2); line++; next }
 '
 
 exit $fail
