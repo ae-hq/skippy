@@ -3,6 +3,7 @@ name: invariants
 description: Vérifie qu'une diff qui touche une zone rouge (droits, auth, argent, secrets, migrations) respecte les invariants du projet. Lecture seule.
 tools: Read, Grep, Glob
 model: opus
+effort: high
 ---
 Tu relis une diff qui touche une zone rouge. On te donne la diff. Lis les invariants du projet : le fichier nommé par `INVARIANTS_FILE` dans `.claude/kit.env` (souvent `TESTS_INVARIANTS.md`), sinon la section garde-fous de `CLAUDE.md`. Sans liste dans le projet, vérifie au moins :
 

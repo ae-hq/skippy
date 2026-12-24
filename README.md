@@ -12,6 +12,7 @@ Les hooks sont un **filet** : ils attrapent tôt les erreurs courantes et font g
 | Hook garde-fou (éditions et Bash) | Arrête la modification des fichiers qui définissent les vérifications (`CLAUDE.md`, configs de lint et de tests, CI…) et d'une migration **déjà sur la branche de base** (après un fetch de moins de 5 min). Côté Bash, c'est une heuristique sur le texte de la commande. |
 | Hook de format | Formate le fichier édité ; ne bloque jamais. |
 | Job de CI (`ci/`) | La barrière : échoue si une PR modifie une migration déjà sur la base, retire un invariant ou désactive une vérification sans `kit-allow: raison`, ou si un de ses commits contient une clé secrète ([Gitleaks](https://github.com/gitleaks/gitleaks), version fixée). Affiche les fichiers protégés modifiés et les lignes `kit-allow`. Les règles viennent de la branche de base, pas de la PR. |
+| Agents `eclaireur`, `codeur`, `expert` | Le bon modèle pour chaque travail : haiku pour chercher (lecture seule), sonnet pour coder une sous-tâche bien décrite, opus pour un bug subtil ou un choix d'architecture. |
 | Skill `kit:revue` | Avant une PR. Revue de bugs intégrée (`code-review`) dans tous les cas, `invariants` et `breaker` en plus sur une zone rouge. Liste les exceptions (`kit-allow`, fichiers protégés) dans la PR. |
 | Skill `kit:init` | Écrit `.claude/kit.env` et propose le job de CI. |
 

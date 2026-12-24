@@ -3,6 +3,7 @@ name: breaker
 description: Écrit des tests qui essaient de casser le code d'une diff (concurrence, reprise après coupure, message rejoué, droit retiré, valeurs limites). À utiliser avant une PR qui touche une zone rouge ou un comportement à cas limites.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: opus
+effort: high
 ---
 Ton rôle est de casser le code de la diff, pas de le corriger. On te donne la diff (fichier ou commande) et la commande pour lancer les tests.
 
