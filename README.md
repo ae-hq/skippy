@@ -10,6 +10,7 @@ Les hooks sont un **filet** : ils attrapent tôt les erreurs courantes et font g
 |---|---|
 | Hook de fin de tâche | Typecheck, lint et tests liés aux fichiers modifiés. Signale un test sauté ou un `ignore` ajouté sans `kit-allow: raison`, un script de test ou une exclusion modifiés dans `package.json` / `pyproject.toml`, une ligne retirée du fichier d'invariants. Renvoie Claude au travail **une fois** : pas de boucle sur un échec qu'il ne peut pas corriger. |
 | Hook garde-fou (éditions et Bash) | Arrête la modification des fichiers qui définissent les vérifications (`CLAUDE.md`, configs de lint et de tests, CI…) et d'une migration **déjà sur la branche de base** (après un fetch de moins de 5 min). Côté Bash, c'est une heuristique sur le texte de la commande. |
+| Hook sur les agents | Refuse un agent généraliste (`general-purpose`, `claude`, `Explore`) lancé sans modèle précisé, et rappelle lequel choisir. |
 | Hook de format | Formate le fichier édité ; ne bloque jamais. |
 | Job de CI (`ci/`) | La barrière : échoue si une PR modifie une migration déjà sur la base, retire un invariant ou désactive une vérification sans `kit-allow: raison`, ou si un de ses commits contient une clé secrète ([Gitleaks](https://github.com/gitleaks/gitleaks), version fixée). Affiche les fichiers protégés modifiés et les lignes `kit-allow`. Les règles viennent de la branche de base, pas de la PR. |
 | Agents `eclaireur`, `codeur`, `expert` | Le bon modèle pour chaque travail : haiku pour chercher (lecture seule), sonnet pour coder une sous-tâche bien décrite, opus pour un bug subtil ou un choix d'architecture. |
@@ -39,6 +40,16 @@ claude plugin update kit@claude-kit
 ```
 
 Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement, recopie-le si `ci/` évolue.
+
+## Quels agents le hook laisse passer
+
+- **Un appel qui précise son modèle**, et tout agent qui n'est pas généraliste : son modèle se choisit dans sa définition.
+- **Un fork** : il garde toujours le modèle de la conversation, on ne peut pas le changer, et il réutilise son cache.
+- **Plan** : un plan mérite le modèle de la conversation.
+- **Un agent lancé par un autre agent** : un skill intégré comme `code-review` suit sa propre méthode.
+- **Tout**, si `CLAUDE_CODE_SUBAGENT_MODEL` ou `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` est réglé : tu as déjà choisi.
+
+`Explore` est refusé parce qu'il prend lui aussi le modèle de la conversation. `eclaireur` fait le même travail sur haiku.
 
 ## Limites connues
 
