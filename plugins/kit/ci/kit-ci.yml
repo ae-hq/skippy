@@ -1,18 +1,23 @@
 # Copied by kit:init to .github/workflows/kit.yml. The tests, typecheck and
-# lint stay in the project's own CI job; this one checks what the kit
-# guards: frozen migrations (fails) and protected files / kit-allow lines
-# (warnings on the PR).
+# lint stay in the project's own CI job; this one checks what they do not see:
+# frozen migrations, invariants, disabled checks.
 name: Kit
 
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   kit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.base_ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: git fetch --no-tags origin "${{ github.base_ref }}"
-      - run: bash .github/kit/kit-ci.sh "${{ github.base_ref }}"
+      - run: git fetch --no-tags origin "$BASE:refs/remotes/origin/$BASE"
+      - run: bash .github/kit/kit-ci.sh "$BASE"
