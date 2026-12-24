@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "kit",
-      "description": "Hooks (end-of-task checks, guards), scout, coder, expert, breaker and invariants agents, init and review skills.",
+      "description": "Hooks (end-of-task checks, guards), scout, coder, expert, breaker and invariants agents, init, review and orchestrate skills.",
       "source": "./plugins/kit",
       "category": "development"
     }
