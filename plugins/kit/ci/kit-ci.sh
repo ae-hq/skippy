@@ -5,14 +5,14 @@
 #   - changes or deletes a migration already on the base;
 #   - removes an invariant;
 #   - disables a test or a check without "kit-allow: reason" on the line.
-# Warns about the protected files it changes and its kit-allow lines, for the
-# human reviewer.
+# Warns, for the human reviewer, about protected files, kit-allow lines and
+# test or lint settings that change.
 # Usage: bash .github/kit/kit-ci.sh <base branch>   (needs the base fetched)
 set -uo pipefail
 
 base="${1:-main}"
 ref="origin/${base}"
-if ! git merge-base "$ref" HEAD >/dev/null; then
+if ! fork_point="$(git merge-base "$ref" HEAD)"; then
   echo "::error::Comparaison avec ${ref} impossible : rien n'a été contrôlé."
   exit 1
 fi
@@ -24,17 +24,21 @@ trap 'rm -f "$rules"' EXIT
 if ! git show "${ref}:.claude/kit.env" >"$rules" 2>/dev/null; then
   cat .claude/kit.env >"$rules" 2>/dev/null
 fi
+set +u # kit.env may name $KIT_HOOKS, which only the hooks define
 # shellcheck disable=SC1090
 . "$rules"
+set -u
 
 # Same lists as the hooks (lib.sh and check.sh); tests/test_kit_ci.py checks it.
 default='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|pytest\.ini|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|mypy\.ini|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
 protected="${PROTECTED_DEFAULT-$default}"
-code="${CODE_EXT_REGEX:-\.(ts|tsx|js|jsx|mjs|cjs|py)$}"
-bypass="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|fails)\(|(^|[^[:alnum:]_])x(it|describe)\(|# *type: *ignore|# *noqa|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip}"
+bypass="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|fails)\(|(^|[^[:alnum:]_])x(it|describe)\(|# *type: *ignore|# *noqa|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip}" # kit-allow: the patterns searched for, nothing is disabled
+config="${CONFIG_REGEX:-\"(test|lint|typecheck|check)[^\"]*\"[[:space:]]*:|addopts|--ignore|--deselect|testpathignorepatterns|coveragepathignorepatterns|ignore_errors|per-file-ignores|extend-ignore|^\+[[:space:]]*(exclude|omit|ignore)[[:space:]]*=}"
 fail=0
 
 # Without quotePath=false, a name with an accent comes quoted and matches nothing.
+# Attributes come from the base too: "*.py -diff" would hide the added lines.
+export GIT_ATTR_SOURCE="$fork_point"
 diff() { git -c core.quotePath=false diff "$@"; }
 names="$(diff --name-status -M "${ref}...HEAD")" || exit 1
 lines="$(diff -U0 "${ref}...HEAD")" || exit 1
@@ -60,18 +64,17 @@ while IFS=$'\t' read -r status path rest; do
   done
 done <<<"$names"
 
-# Rewording an invariant is allowed and reported; losing one fails. Numbered
-# invariants ("- **A1.** …") are compared by number, any other list by length.
-if [ -n "${INVARIANTS_FILE:-}" ] && git cat-file -e "${ref}:${INVARIANTS_FILE}" 2>/dev/null; then
+# Rewording an invariant is allowed and reported; losing one fails: a number
+# that disappears ("- **A1.** …"), or fewer items than before.
+if [ -n "${INVARIANTS_FILE:-}" ] && git cat-file -e "${fork_point}:${INVARIANTS_FILE}" 2>/dev/null; then
   content() { git show "$1:${INVARIANTS_FILE}" 2>/dev/null; }
   numbers() { content "$1" | sed -nE 's/^[-*] +(\*\*)?([A-Z]+-?[0-9]+).*/\2/p' | LC_ALL=C sort -u; }
-  items() { content "$1" | grep -cE '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]'; }
-  lost=""
-  if [ -n "$(numbers "$ref")" ]; then
-    lost="$(LC_ALL=C comm -23 <(numbers "$ref") <(numbers HEAD) | tr '\n' ' ')"
-  elif [ "$(items HEAD)" -lt "$(items "$ref")" ]; then
-    lost="$(items "$ref") avant, $(items HEAD) après"
-  fi
+  item='^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]'
+  content "$fork_point" | grep -E "$item" >/dev/null || item='[^[:space:]]' # no list: count the lines
+  before="$(content "$fork_point" | grep -cE "$item")"
+  after="$(content HEAD | grep -cE "$item")"
+  lost="$(LC_ALL=C comm -23 <(numbers "$fork_point") <(numbers HEAD) | tr '\n' ' ')"
+  [ -z "$lost" ] && [ "$after" -lt "$before" ] && lost="${before} avant, ${after} après"
   if [ -n "$lost" ]; then
     echo "::error file=${INVARIANTS_FILE}::Invariants retirés : ${lost}"
     fail=1
@@ -87,8 +90,9 @@ added="$(printf '%s\n' "$lines" | awk '
   /^@@/ { header = 0; split($3, a, ","); line = substr(a[1], 2); next }
   !header && /^\+/ { print file "\t" line "\t" substr($0, 2); line++ }
 ')"
+# Docs explain these markers: they are skipped.
 while IFS=$'\t' read -r file line text; do
-  matches "$file" "$code" || continue
+  matches "$file" '\.(md|mdx|txt)$' && continue
   if [[ "$text" == *kit-allow:* ]]; then
     echo "::warning file=${file},line=${line}::Exception kit-allow : ${text}"
   elif matches "$text" "$bypass"; then
@@ -96,5 +100,12 @@ while IFS=$'\t' read -r file line text; do
     fail=1
   fi
 done < <(printf '%s\n' "$added" | grep -E "kit-allow:|${bypass}")
+
+# JSON has no comments, so no kit-allow there: a warning, not a failure.
+while IFS=$'\t' read -r file line text; do
+  [[ "$text" == *kit-allow:* ]] && continue
+  grep -qiE "$config" <<<"+$text" &&
+    echo "::warning file=${file},line=${line}::Config de test ou de lint modifiée : à relire par un humain."
+done < <(printf '%s\n' "$added" | grep -E $'^([^\t]*/)?(package\\.json|pyproject\\.toml)\t')
 
 exit $fail

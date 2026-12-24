@@ -1,6 +1,7 @@
 """Les hooks reçoivent le JSON de Claude Code sur stdin et répondent par leur code de sortie."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -45,3 +46,17 @@ def test_contournement_signale(projet: Path, nom: str, saut: str) -> None:
 def test_rien_a_signaler(projet: Path) -> None:
     (projet / "création.py").write_text("x = 2\n")
     assert lancer("check.sh", projet, {}) == (0, "")
+
+
+def test_tests_lies_a_un_fichier_accentue(projet: Path) -> None:
+    (projet / "test_création.py").write_text("def test_a():\n    assert False\n")
+    subprocess.run(["git", "add", "-A"], cwd=projet, check=True)
+    r = subprocess.run(
+        ["bash", str(HOOKS / "pytest-related.sh"), "création.py"],
+        cwd=projet,
+        env={**os.environ, "PYTEST_CMD": "echo lancé"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "lancé test_création.py" in r.stdout

@@ -17,7 +17,7 @@ for f in "$@"; do
     conftest.py) ;;
     *)
       name="${base%.py}"
-      while IFS= read -r t; do add "$t"; done < <(git ls-files "*test_${name}.py" "*${name}_test.py" 2>/dev/null)
+      while IFS= read -r t; do add "$t"; done < <(git -c core.quotePath=false ls-files "*test_${name}.py" "*${name}_test.py" 2>/dev/null)
       ;;
   esac
 done
