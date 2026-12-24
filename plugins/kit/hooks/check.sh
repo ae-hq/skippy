@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Stop: sends Claude back to work, once, while
+# Stop: sends the agent back to work, once, while
 #   - the typecheck, the lint or the tests related to the changed files fail;
 #   - the diff adds a bypass (skipped test, ignore comment) without
 #     "kit-allow: reason" on the line;
 #   - the diff weakens the test or lint config in package.json / pyproject.toml;
 #   - the diff deletes lines of the invariants file.
-# Blocks once per stop: if Claude was already sent back (stop_hook_active),
+# Blocks once per stop: if the agent was already sent back (stop_hook_active),
 # it may stop and must report what still fails. A failure it cannot fix
 # never traps the session in a loop.
 set -uo pipefail
@@ -36,14 +36,14 @@ step() {
   [ -z "$cmd" ] && return 0
   out="$(eval "$cmd" 2>&1)"; rc=$?
   case "$ok_codes" in *" $rc "*) return 0 ;; esac
-  report+=$'\n'"## ${name} a échoué (code ${rc})"$'\n'"Commande : ${cmd}"$'\n'"$(printf '%s\n' "$out" | tail -n 60)"$'\n'
+  report+=$'\n'"## ${name} failed (exit code ${rc})"$'\n'"Command: ${cmd}"$'\n'"$(printf '%s\n' "$out" | tail -n 60)"$'\n'
 }
 
 if [ "${#code[@]}" -gt 0 ]; then
   step "Typecheck" "${TYPECHECK_CMD:-}"
   [ -n "${LINT_CMD:-}" ] && step "Lint" "${LINT_CMD}${quoted}"
   if [ -n "${TEST_RELATED_CMD:-}" ]; then
-    step "Tests liés" "${TEST_RELATED_CMD}${quoted}"
+    step "Related tests" "${TEST_RELATED_CMD}${quoted}"
   else
     step "Tests" "${TEST_CMD:-}"
   fi
@@ -72,16 +72,16 @@ for f in "${all[@]}"; do
     [ -n "$c" ] && config+="$c"$'\n'
   fi
 done
-[ -n "$bypass" ] && report+=$'\n'"## Contournement ajouté"$'\n'"Ces lignes désactivent une vérification. Corrige à la source, ou ajoute 'kit-allow: raison' sur la ligne : la revue la listera dans la PR."$'\n'"$(printf '%s' "$bypass" | head -n 20)"$'\n'
-[ -n "$config" ] && report+=$'\n'"## Config de test ou de lint modifiée"$'\n'"Ces lignes changent ce qui est vérifié. Si c'est voulu, ajoute 'kit-allow: raison' sur la ligne quand le format le permet, sinon dis-le à l'utilisateur :"$'\n'"$(printf '%s' "$config" | head -n 20)"$'\n'
+[ -n "$bypass" ] && report+=$'\n'"## Check disabled"$'\n'"These lines disable a check. Fix the cause, or add 'kit-allow: reason' on the line: the review will list it in the PR."$'\n'"$(printf '%s' "$bypass" | head -n 20)"$'\n'
+[ -n "$config" ] && report+=$'\n'"## Test or lint settings changed"$'\n'"These lines change what is checked. If that is intended, add 'kit-allow: reason' on the line when the format allows it, otherwise tell the user:"$'\n'"$(printf '%s' "$config" | head -n 20)"$'\n'
 
 if [ -n "${INVARIANTS_FILE:-}" ] && [ -f "$INVARIANTS_FILE" ]; then
   removed="$(git diff -U0 HEAD -- "$INVARIANTS_FILE" 2>/dev/null | grep -E '^-' | grep -vE '^--- (a/|/dev/null)' | head -n 10 || true)"
-  [ -n "$removed" ] && report+=$'\n'"## Lignes retirées de ${INVARIANTS_FILE}"$'\n'"On ajoute ou on précise un invariant, on n'en retire pas. Remets ces lignes, ou demande à l'utilisateur :"$'\n'"${removed}"$'\n'
+  [ -n "$removed" ] && report+=$'\n'"## Lines removed from ${INVARIANTS_FILE}"$'\n'"Invariants can be added or made more precise, never removed. Put these lines back, or ask the user:"$'\n'"${removed}"$'\n'
 fi
 
 if [ -n "$report" ]; then
-  printf '%s\n' "Vérifications du kit en échec. Corrige ; si c'est hors de ta tâche, dis-le clairement dans ton résumé." "$report" >&2
+  printf '%s\n' "The kit's checks failed. Fix them; if they are outside your task, say so clearly in your summary." "$report" >&2
   exit 2
 fi
 exit 0

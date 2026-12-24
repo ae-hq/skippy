@@ -1,5 +1,5 @@
 {
-  "description": "Garde-fous du kit. Ne font rien dans un projet sans .claude/kit.env.",
+  "description": "Guardrails of the kit. They do nothing in a project without .claude/kit.env.",
   "hooks": {
     "PreToolUse": [
       {

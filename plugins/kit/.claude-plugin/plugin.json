@@ -1,7 +1,7 @@
 {
   "name": "kit",
   "version": "1.1.1",
-  "description": "Garde-fous de code portables : vérifs en fin de tâche, fichiers protégés, revue avant PR. Inactif dans un projet sans .claude/kit.env.",
+  "description": "Guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR. Does nothing in a project without .claude/kit.env.",
   "author": {
     "name": "Mada"
   }
