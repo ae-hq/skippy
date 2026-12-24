@@ -28,7 +28,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # Every commit of the PR is read, merges included: a key removed by a later
+      # commit still leaked. The rules come from the base, not from the PR.
       - name: Secrets
+        if: ${{ !cancelled() }}
         env:
           VERSION: 8.30.1
           SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -36,7 +39,9 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "$SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          git show "origin/$BASE:.gitleaks.toml" >"$RUNNER_TEMP/gitleaks.toml" 2>/dev/null || printf '[extend]\nuseDefault = true\n' >"$RUNNER_TEMP/gitleaks.toml"
+          export GIT_ATTR_SOURCE="origin/$BASE"
           code=0
-          "$RUNNER_TEMP/gitleaks" git --no-banner --redact -v --ignore-gitleaks-allow --exit-code 2 --log-opts="origin/$BASE..HEAD" || code=$?
+          "$RUNNER_TEMP/gitleaks" git --no-banner --config "$RUNNER_TEMP/gitleaks.toml" --redact -v --ignore-gitleaks-allow --exit-code 2 --log-opts="--remerge-diff origin/$BASE..HEAD" || code=$?
           [ "$code" -ne 2 ] || echo "::error::Clé secrète trouvée. Révoque-la chez son fournisseur : l'effacer du code ne suffit pas. Fausse alerte : ajoute son Fingerprint à .gitleaksignore."
           exit "$code"

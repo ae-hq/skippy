@@ -153,7 +153,89 @@ def test_memes_listes_que_les_hooks() -> None:
     def motif(fichier: str, debut: str) -> str:
         trouve = re.search(rf"^{re.escape(debut)}(.*)$", (KIT / fichier).read_text(), re.M)
         assert trouve, debut
-        return trouve[1]
+        return trouve[1].split(" # kit-allow:")[0]
 
     assert motif("ci/kit-ci.sh", "default=") == motif("hooks/lib.sh", "KIT_PROTECTED_DEFAULT=")
     assert motif("ci/kit-ci.sh", "bypass=") == motif("hooks/check.sh", "bypass_re=")
+    assert motif("ci/kit-ci.sh", "config=") == motif("hooks/check.sh", "config_re=")
+
+
+def test_invariant_sans_numero_retire_parmi_des_numerotes(depot: Path) -> None:
+    ecrire(depot, "INVARIANTS.md", "- **A1.** jamais\n- toujours\n")
+    commit(depot)
+    git(depot, "update-ref", "refs/remotes/origin/main", "HEAD")
+    ecrire(depot, "INVARIANTS.md", "- **A1.** jamais\n")
+    commit(depot)
+    assert controler(depot)[0] == 1
+
+
+def test_invariant_retire_sans_liste(depot: Path) -> None:
+    ecrire(depot, "INVARIANTS.md", "## Jamais\n\n## Toujours\n")
+    commit(depot)
+    git(depot, "update-ref", "refs/remotes/origin/main", "HEAD")
+    ecrire(depot, "INVARIANTS.md", "## Jamais\n")
+    commit(depot)
+    assert controler(depot)[0] == 1
+
+
+def test_base_avancee_depuis_la_pr(depot: Path) -> None:
+    """Un invariant ajouté sur la base après le départ de la PR n'est pas « retiré » par elle."""
+    git(depot, "switch", "-q", "-c", "pr")
+    ecrire(depot, "app.py", "x = 2\n")
+    commit(depot)
+    git(depot, "switch", "-q", "main")
+    ecrire(depot, "INVARIANTS.md", "- **A1.** jamais\n- **A2.** toujours\n- **A3.** nouveau\n")
+    commit(depot)
+    git(depot, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(depot, "switch", "-q", "pr")
+    assert controler(depot) == (0, "")
+
+
+def test_verification_desactivee_hors_des_extensions_de_code(depot: Path) -> None:
+    ecrire(depot, "Page.vue", "// @ts-" + "ignore\n")
+    commit(depot)
+    assert controler(depot)[0] == 1
+
+
+def test_exception_signalee_hors_du_code_mais_pas_dans_la_doc(depot: Path) -> None:
+    ecrire(depot, "pyproject.toml", "addopts = '--deselect x'  # kit-allow: instable\n")
+    ecrire(depot, "README.md", "Écris `kit-allow: raison` sur la ligne, pas # no" + "qa.\n")
+    commit(depot)
+    code, sortie = controler(depot)
+    assert code == 0 and "file=pyproject.toml,line=1::Exception" in sortie and "README" not in sortie
+
+
+def test_script_de_test_change_signale(depot: Path) -> None:
+    ecrire(depot, "package.json", '{\n  "scripts": {\n    "test": "true"\n  }\n}\n')
+    commit(depot)
+    code, sortie = controler(depot)
+    assert code == 0 and "::warning file=package.json,line=3" in sortie
+
+
+def test_gitattributes_ne_cache_pas_les_lignes(depot: Path) -> None:
+    ecrire(depot, ".gitattributes", "*.py -diff\n")
+    ecrire(depot, "test_app.py", f"{SAUT}\ndef test_a(): ...\n")
+    commit(depot)
+    assert controler(depot)[0] == 1
+
+
+def test_regles_qui_citent_kit_hooks(depot: Path) -> None:
+    ecrire(depot, ".claude/kit.env", REGLES + 'TEST_RELATED_CMD="bash $KIT_HOOKS/pytest-related.sh"\n')
+    commit(depot)
+    git(depot, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert controler(depot) == (0, "")
+
+
+def test_le_script_s_installe_sans_se_bloquer(depot: Path) -> None:
+    ecrire(depot, ".github/kit/kit-ci.sh", SCRIPT.read_text())
+    ecrire(depot, ".github/workflows/kit.yml", (KIT / "ci/kit-ci.yml").read_text())
+    commit(depot)
+    assert controler(depot)[0] == 0
+
+
+def test_ce_depot_cherche_les_cles_comme_le_kit() -> None:
+    def etape(fichier: Path) -> str:
+        return fichier.read_text().split("      # Every commit of the PR")[1]
+
+    ici = KIT.parent.parent / ".github/workflows/ci.yml"
+    assert etape(ici) == etape(KIT / "ci/kit-ci.yml")
