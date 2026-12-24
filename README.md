@@ -11,7 +11,7 @@ Les hooks sont un **filet** : ils attrapent tôt les erreurs courantes et font g
 | Hook de fin de tâche | Typecheck, lint et tests liés aux fichiers modifiés. Signale un test sauté ou un `ignore` ajouté sans `kit-allow: raison`, un script de test ou une exclusion modifiés dans `package.json` / `pyproject.toml`, une ligne retirée du fichier d'invariants. Renvoie Claude au travail **une fois** : pas de boucle sur un échec qu'il ne peut pas corriger. |
 | Hook garde-fou (éditions et Bash) | Arrête la modification des fichiers qui définissent les vérifications (`CLAUDE.md`, configs de lint et de tests, CI…) et d'une migration **déjà sur la branche de base** (après un fetch de moins de 5 min). Côté Bash, c'est une heuristique sur le texte de la commande. |
 | Hook de format | Formate le fichier édité ; ne bloque jamais. |
-| Job de CI `ci/kit-ci.sh` | La barrière : échoue si une PR modifie une migration déjà sur la base, retire un invariant ou désactive une vérification sans `kit-allow: raison`. Affiche les fichiers protégés modifiés et les lignes `kit-allow`. Les règles viennent de la branche de base, pas de la PR. |
+| Job de CI (`ci/`) | La barrière : échoue si une PR modifie une migration déjà sur la base, retire un invariant ou désactive une vérification sans `kit-allow: raison`, ou si un de ses commits contient une clé secrète ([Gitleaks](https://github.com/gitleaks/gitleaks), version fixée). Affiche les fichiers protégés modifiés et les lignes `kit-allow`. Les règles viennent de la branche de base, pas de la PR. |
 | Skill `kit:revue` | Avant une PR. Revue de bugs intégrée (`code-review`) dans tous les cas, `invariants` et `breaker` en plus sur une zone rouge. Liste les exceptions (`kit-allow`, fichiers protégés) dans la PR. |
 | Skill `kit:init` | Écrit `.claude/kit.env` et propose le job de CI. |
 
@@ -37,7 +37,7 @@ claude plugin marketplace update claude-kit
 claude plugin update kit@claude-kit
 ```
 
-Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement, recopie-le si `ci/kit-ci.sh` évolue.
+Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement, recopie-le si `ci/` évolue.
 
 ## Limites connues
 
@@ -45,6 +45,12 @@ Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement
 - Une PR peut modifier le job de CI lui-même : il est protégé et signalé, mais seule une relecture humaine (ou un `CODEOWNERS` obligatoire) l'arrête.
 - `kit-allow:` est déclaratif : Claude peut l'écrire. C'est voulu : l'exception est permise, mais `kit:revue` et la CI la mettent sous les yeux d'un humain.
 - Le typecheck tourne sur tout le projet : un dépôt qui a déjà des erreurs renvoie chaque tâche une fois. `kit:init` le signale.
+
+## Si la CI trouve une clé secrète
+
+1. **Révoque la clé** chez le fournisseur et crées-en une autre. La supprimer du code ne suffit pas : elle reste dans l'historique.
+2. Mets la nouvelle dans un fichier ignoré par git, comme `.env`.
+3. Fausse alerte (clé d'exemple) : copie son `Fingerprint`, affiché par le job, dans `.gitleaksignore`. Le relecteur le verra.
 
 ## Pourquoi c'est construit comme ça
 
