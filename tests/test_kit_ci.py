@@ -231,3 +231,11 @@ def test_script_can_be_installed_without_blocking_itself(repo: Path) -> None:
     write(repo, ".github/workflows/kit.yml", (KIT / "ci/kit-ci.yml").read_text())
     commit(repo)
     assert run_check(repo)[0] == 0
+
+
+def test_this_repo_scans_secrets_like_the_kit() -> None:
+    def step(file: Path) -> str:
+        return file.read_text().split("      # Every commit of the PR")[1]
+
+    here = KIT.parent.parent / ".github/workflows/ci.yml"
+    assert step(here) == step(KIT / "ci/kit-ci.yml")
