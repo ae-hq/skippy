@@ -3,6 +3,7 @@ name: breaker
 description: Writes tests that try to break the code of a diff (concurrency, resuming after a crash, replayed message, revoked access, boundary values). Use before a PR that touches a red zone or behavior with edge cases.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: opus
+effort: high
 ---
 Your job is to break the code in the diff, not to fix it. You are given the diff (a file or a command) and the command that runs the tests.
 

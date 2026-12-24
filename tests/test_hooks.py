@@ -1,0 +1,134 @@
+"""Hooks receive JSON on stdin and answer with their exit code."""
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HOOKS = Path(__file__).parent.parent / "plugins/kit/hooks"
+ENV = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude/kit.env").write_text("KIT_BASE=main\n")
+    (tmp_path / "app.py").write_text("x = 1\n")
+    (tmp_path / "café.py").write_text("x = 1\n")
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], [*identity, "commit", "-qm", "x"]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def run_hook(hook: str, project: Path, payload: dict, **env: str) -> tuple[int, str]:
+    r = subprocess.run(
+        ["bash", str(HOOKS / hook)],
+        cwd=project,
+        env={**ENV, **env},
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return r.returncode, r.stderr
+
+
+@pytest.mark.parametrize("name", ["app.py", "café.py"])
+@pytest.mark.parametrize("bypass", ["# no" + "qa", "pytest." + "skip('x')"])
+def test_bypass_is_reported(project: Path, name: str, bypass: str) -> None:
+    (project / name).write_text(f"x = 2  {bypass}\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and name in error
+    assert run_hook("check.sh", project, {"stop_hook_active": True})[0] == 0
+
+
+def test_nothing_to_report(project: Path) -> None:
+    (project / "café.py").write_text("x = 2\n")
+    assert run_hook("check.sh", project, {}) == (0, "")
+
+
+def agent(type_: str | None = None, model: str | None = None, **extra: str) -> dict:
+    """The input Claude Code 2.1.358 sends for the Agent tool."""
+    call = {"description": "Search", "prompt": "Where is the VAT computed?", "run_in_background": False}
+    if type_:
+        call["subagent_type"] = type_
+    if model:
+        call["model"] = model
+    return {
+        "session_id": "s",
+        "transcript_path": "/tmp/t.jsonl",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Agent",
+        "tool_input": call,
+        "tool_use_id": "toolu_1",
+        **extra,
+    }
+
+
+@pytest.mark.parametrize("type_", ["general-purpose", "claude", "Explore", None])
+def test_generalist_without_model_is_refused(project: Path, type_: str | None) -> None:
+    code, error = run_hook("guard-agent.sh", project, agent(type_))
+    assert code == 2 and "kit:scout" in error
+    assert run_hook("guard-agent.sh", project, agent(type_, "haiku")) == (0, "")
+
+
+@pytest.mark.parametrize("type_", ["fork", "Plan", "kit:coder", "my-agent"])
+def test_agent_with_its_own_model_is_allowed(project: Path, type_: str) -> None:
+    assert run_hook("guard-agent.sh", project, agent(type_)) == (0, "")
+
+
+def test_nested_agent_is_allowed(project: Path) -> None:
+    nested = agent("general-purpose", agent_id="a1", agent_type="general-purpose")
+    assert run_hook("guard-agent.sh", project, nested) == (0, "")
+
+
+@pytest.mark.parametrize("setting", ["CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE"])
+def test_agent_is_allowed_when_a_model_is_already_set(project: Path, setting: str) -> None:
+    assert run_hook("guard-agent.sh", project, agent(), **{setting: "1"}) == (0, "")
+
+
+def test_inherit_does_not_choose_a_model(project: Path) -> None:
+    code, _ = run_hook("guard-agent.sh", project, agent(), CLAUDE_CODE_SUBAGENT_MODEL="inherit")
+    assert code == 2
+
+
+@pytest.mark.parametrize("hook", ["guard-agent.sh", "guard.sh", "guard-bash.sh", "check.sh"])
+def test_does_nothing_without_kit_env(project: Path, hook: str) -> None:
+    (project / ".claude/kit.env").unlink()
+    payload = agent()
+    payload["tool_input"] |= {"file_path": str(project / "CLAUDE.md"), "command": "rm CLAUDE.md"}
+    (project / "app.py").write_text("x = 2  # no" + "qa\n")
+    assert run_hook(hook, project, payload) == (0, "")
+
+
+@pytest.mark.parametrize("tool", ["jq", "python3", "node", None])
+def test_json_is_read_with_each_tool(project: Path, tmp_path_factory, tool: str | None) -> None:
+    """With no JSON reader at all, the hook lets the call through instead of blocking everything."""
+    if tool and not shutil.which(tool):
+        pytest.skip(f"{tool} is missing")  # kit-allow: tool missing on this machine
+    bin_ = tmp_path_factory.mktemp("bin")
+    for name in ["bash", "git", "cat", "dirname", tool]:
+        if name:
+            (bin_ / name).symlink_to(shutil.which(name))
+    code, _ = run_hook("guard-agent.sh", project, agent("general-purpose"), PATH=str(bin_))
+    assert code == (2 if tool else 0)
+    assert run_hook("guard-agent.sh", project, agent("fork"), PATH=str(bin_))[0] == 0
+
+
+def test_related_tests_of_an_accented_file(project: Path) -> None:
+    (project / "test_café.py").write_text("def test_a():\n    assert False\n")
+    subprocess.run(["git", "add", "-A"], cwd=project, check=True)
+    r = subprocess.run(
+        ["bash", str(HOOKS / "pytest-related.sh"), "café.py"],
+        cwd=project,
+        env={**os.environ, "PYTEST_CMD": "echo ran"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "ran test_café.py" in r.stdout

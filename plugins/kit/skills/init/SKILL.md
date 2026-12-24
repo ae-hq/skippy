@@ -49,7 +49,7 @@ INVARIANTS_FILE=''                    # e.g. TESTS_INVARIANTS.md: add to it, nev
 
    The default protected list (`hooks/lib.sh`) covers `CLAUDE.md`, `AGENTS.md`, `.claude/settings*.json`, `kit.env`, the ESLint / Biome / Prettier / tsconfig / Vitest / Jest / Playwright / pytest / ruff / mypy configs, CI and `CODEOWNERS`. `package.json` and `pyproject.toml` are not protected (dependencies change), but the end-of-task hook reports any change to their test and lint scripts, or to their exclusions.
 
-7. **Install the barrier in CI.** Hooks are a net: a session can always get around them. Offer to copy `"$KIT_DIR/ci/kit-ci.sh"` to `.github/kit/` and `"$KIT_DIR/ci/kit-ci.yml"` to `.github/workflows/kit.yml`. The job fails if a PR changes a migration already on the base, and shows the protected files that changed and the `kit-allow` lines as warnings. Also recommend that the project's own CI runs the same typecheck and tests, and a `CODEOWNERS` file on the red zones.
+7. **Install the barrier in CI.** Hooks are a net: a session can always get around them. Offer to copy `"$KIT_DIR/ci/kit-ci.sh"` to `.github/kit/` and `"$KIT_DIR/ci/kit-ci.yml"` to `.github/workflows/kit.yml`. The job fails if a PR changes a migration already on the base, removes an invariant, disables a check without `kit-allow: reason` or contains a secret key (Gitleaks), and shows the protected files that changed and the `kit-allow` lines as warnings. Also recommend that the project's own CI runs the same typecheck and tests, and a `CODEOWNERS` file on the red zones.
 
 8. **Verify.** After changing a code file, run `echo '{}' | bash "$KIT_DIR/hooks/check.sh"; echo $?`: 0 if everything passes. Show the output. Add `.claude/review/` to `.gitignore`.
 

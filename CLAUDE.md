@@ -54,7 +54,9 @@ Later: license, and an init skill that never asks a beginner to write a regular 
 
 Delete this section once work resumes and these points are handled.
 
-- Open PRs are stacked, one per issue, to merge in this order: #17 (English), #1, #2, #3, #4, #5, #8 (README). Nothing is merged.
-- #6 has no commit: tests showed that `env` in `.claude/settings.json` sets the cap, and that `code-review` at high completes with it. #7 is not started.
+- Done, in English: #1 to #5, #8 and #17. The version is still 1.1.1: #7 releases 1.2.0.
+- Next: #6, then #18 (Codex), then #7 (ask for a budget first). #9 (license) needs a decision from the owner. #10 comes last.
+- #6 has no commit: tests showed that `env` in `.claude/settings.json` sets the cap, and that `code-review` at high completes with it.
+- After the translation, only `scout` and the agent guard were run again in a real session. The other agents and the skills were not.
 - #18 (Codex), read in its docs but not tested: it loads `hooks/hooks.json`, sets `CLAUDE_PLUGIN_ROOT`, accepts exit code 2, and matches its subagent tool as `Agent`. Known gaps: file edits arrive as a patch in `tool_input.command`, not as a `file_path`; custom agents are TOML files in `.codex/agents/`; the cap is `agents.max_concurrent_threads_per_session`; users must trust hooks in `/hooks`.
 - `/simplify` launches its reviewers without a model, so the agent guard makes it name one.

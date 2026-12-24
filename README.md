@@ -1,52 +1,152 @@
-# claude-kit
+# MCK
 
-Mes garde-fous de code, les mêmes dans tous mes projets, sans copie à maintenir.
+**Mada Coding Kit**: a small set of guardrails for AI coding agents.
 
-Les hooks sont un **filet** : ils attrapent tôt les erreurs courantes et font gagner du temps, mais une session peut les contourner. La **barrière**, c'est la CI qui lance les mêmes contrôles sans pouvoir être évitée, et un humain qui relit les zones rouges.
+[![CI](https://github.com/madaagain/mck/actions/workflows/ci.yml/badge.svg)](https://github.com/madaagain/mck/actions/workflows/ci.yml)
 
-## Ce que fait le kit
+An agent can say "done" while the tests fail, skip a test to make it pass, or edit an old migration. MCK catches these mistakes early, and checks them again in CI, where a session cannot get around them.
 
-| Pièce | Rôle |
+- **Checks at the end of every task**: typecheck, lint and the tests related to the changed files.
+- **Protected files**: the agent cannot quietly change your lint, test or CI settings.
+- **The right model for each subagent**: a small one to search, a strong one for hard bugs.
+- **A CI job**: frozen migrations, disabled tests and leaked keys fail the PR.
+
+It is opt-in: nothing happens in a project until you set it up there.
+
+## Requirements
+
+- [Claude Code](https://code.claude.com/docs). Codex support is planned ([#18](https://github.com/madaagain/mck/issues/18)).
+- macOS or Linux, with `bash`, `git`, and one of `jq`, `python3` or `node`.
+- GitHub Actions, for the CI job.
+
+## Quick start
+
+1. Install the plugin, once per machine:
+
+   ```bash
+   claude plugin marketplace add madaagain/mck
+   claude plugin install kit@claude-kit
+   ```
+
+2. Open Claude Code in your project and run:
+
+   ```text
+   /kit:init
+   ```
+
+   It detects your stack, asks which parts of the code are sensitive, and writes `.claude/kit.env`. It also offers to add the CI job.
+
+3. Work as usual. Before you open a PR, run `/kit:review`.
+
+## What is included
+
+### Hooks
+
+| When | What it does |
 |---|---|
-| Hook de fin de tâche | Typecheck, lint et tests liés aux fichiers modifiés. Signale un test sauté ou un `ignore` ajouté sans `kit-allow: raison`, un script de test ou une exclusion modifiés dans `package.json` / `pyproject.toml`, une ligne retirée du fichier d'invariants. Renvoie Claude au travail **une fois** : pas de boucle sur un échec qu'il ne peut pas corriger. |
-| Hook garde-fou (éditions et Bash) | Arrête la modification des fichiers qui définissent les vérifications (`CLAUDE.md`, configs de lint et de tests, CI…) et d'une migration **déjà sur la branche de base** (après un fetch de moins de 5 min). Côté Bash, c'est une heuristique sur le texte de la commande. |
-| Hook de format | Formate le fichier édité ; ne bloque jamais. |
-| Job de CI `ci/kit-ci.sh` | La barrière : échoue si une PR modifie une migration déjà sur la base ; affiche les fichiers protégés modifiés et les lignes `kit-allow`. |
-| Skill `kit:revue` | Avant une PR. Revue de bugs intégrée (`code-review`) dans tous les cas, `invariants` et `breaker` en plus sur une zone rouge. Liste les exceptions (`kit-allow`, fichiers protégés) dans la PR. |
-| Skill `kit:init` | Écrit `.claude/kit.env` et propose le job de CI. |
+| The agent finishes a task | Runs your checks. Reports skipped tests, new ignore comments, changed test settings and removed invariants. Sends the agent back to work once, never in a loop. |
+| The agent edits a file or runs a command | Refuses to change a protected file, or a migration that is already on the base branch. |
+| The agent launches a subagent | Refuses a general-purpose agent without a model, and says which one to choose. |
+| A file was edited | Formats it. Never blocks. |
 
-Un projet sans `.claude/kit.env` n'est pas touché.
+### Agents
 
-## Installer, une fois par machine
+| Agent | Model | Effort | Use it to |
+|---|---|---|---|
+| `scout` | haiku | low | search code, docs or logs (read-only) |
+| `coder` | sonnet | medium | code one well-described subtask |
+| `expert` | opus | high | find a subtle bug, or settle an architecture choice |
+| `breaker` | opus | high | write tests that try to break a change |
+| `invariants` | opus | high | check a sensitive change against your project's rules (read-only) |
 
-```bash
-claude plugin marketplace add ~/01-code/claude-kit
-claude plugin install kit@claude-kit
+### Skills
+
+| Skill | Use it to |
+|---|---|
+| `/kit:init` | set up the kit on a project |
+| `/kit:review` | review a branch before its PR, with extra checks on sensitive code |
+| `/kit:orchestrate` | decide when to use subagents, how to split the work and what to tell them |
+
+### CI job
+
+The job fails when a PR:
+
+- changes or deletes a migration that is already on the base branch;
+- removes an invariant, a rule your project must never break;
+- disables a test or a check without giving a reason;
+- contains a secret key in any of its commits, found with [Gitleaks](https://github.com/gitleaks/gitleaks).
+
+It also points the reviewer to protected files, test settings and exceptions that changed. The rules come from the base branch, so a PR cannot change the rules that judge it.
+
+## Configuration
+
+Everything is in `.claude/kit.env`. An empty value turns the step off.
+
+| Setting | Purpose |
+|---|---|
+| `KIT_BASE` | branch your PRs go to |
+| `TYPECHECK_CMD`, `LINT_CMD`, `FORMAT_CMD` | your commands |
+| `TEST_RELATED_CMD` | runs the tests related to the changed files |
+| `TEST_CMD` | runs all the tests, when there is no command for related ones |
+| `TEST_OK_CODES` | exit codes that count as a success |
+| `CODE_EXT_REGEX` | which files count as code |
+| `RED_ZONES` | sensitive paths, such as money, auth or permissions: they get a stronger review |
+| `PROTECTED_PATHS` | files to protect, on top of the [default list](plugins/kit/hooks/lib.sh) |
+| `MIGRATIONS_REGEX` | where your migrations are |
+| `INVARIANTS_FILE` | file that lists the rules your project must never break |
+
+### Allow an exception
+
+Sometimes a skipped test is the right choice. Say why, on the same line:
+
+```python
+@pytest.mark.skip  # kit-allow: the payment sandbox is down
 ```
 
-## Activer sur un projet
+The exception goes through, and the review and the CI job both show it to a human.
 
-Dans le projet : « lance kit:init ».
+### Subagents that need no model
 
-## Mettre à jour
+These go through without naming one:
 
-Modifier ce dépôt, monter `version` dans `plugins/kit/.claude-plugin/plugin.json`, commit, puis :
+- agents with their own definition, including those of the kit;
+- forks and `Plan`, which are meant to use the conversation's model;
+- agents launched by another agent;
+- every agent, if you set `CLAUDE_CODE_SUBAGENT_MODEL`.
+
+## When CI finds a secret key
+
+1. **Revoke the key** at its provider and create a new one. Deleting it from the code is not enough: it stays in the git history.
+2. Put the new key in a file that git ignores, such as `.env`.
+3. If it is a false alarm, such as an example key, copy the `Fingerprint` shown by the job into `.gitleaksignore`.
+
+## Limits
+
+- Hooks are a net, not a wall. The one on shell commands only reads the command: a script that writes a protected file without naming it goes through.
+- A PR can change the CI job itself. The job points it out, but only a human review can stop it.
+- An agent can write `kit-allow` on its own. That is why every exception is shown to a human.
+- The CI job is copied into your project. Copy it again when it changes here.
+
+## Update
 
 ```bash
 claude plugin marketplace update claude-kit
 claude plugin update kit@claude-kit
 ```
 
-Le job de CI est copié dans chaque projet (`.github/kit/`) : il change rarement, recopie-le si `ci/kit-ci.sh` évolue.
+## Contributing
 
-## Limites connues
+Issues and pull requests are welcome. Please open an issue before you write code. The kit stays small on purpose: an addition must bring something you can measure.
 
-- Le garde-fou Bash lit le texte de la commande : un script qui écrit un fichier sans le nommer passe. La CI le rattrape pour les migrations ; pour les fichiers protégés, elle le signale dans la PR.
-- `kit-allow:` est déclaratif : Claude peut l'écrire. C'est voulu : l'exception est permise, mais `kit:revue` et la CI la mettent sous les yeux d'un humain.
-- Le typecheck tourne sur tout le projet : un dépôt qui a déjà des erreurs renvoie chaque tâche une fois. `kit:init` le signale.
+Run the same checks as CI:
 
-## Pourquoi c'est construit comme ça
+```bash
+shellcheck -S error -s bash plugins/kit/hooks/*.sh plugins/kit/ci/*.sh
+pipx run pytest==9.0.2 -q tests
+```
 
-- **Une seule source.** L'ancien kit était copié dans chaque dépôt et les copies divergeaient. Un plugin est le moyen prévu par Claude Code pour partager hooks, agents et skills entre projets.
-- **Rien de fragile.** Bash et git (plus jq, python3 ou node pour lire le JSON). Pas d'identifiant de modèle daté. Pas de dépendance à installer.
-- **Ce qu'Anthropic maintient, on ne le refait pas.** La revue de bugs est le skill intégré. Le kit n'ajoute que ce qui manque : les invariants du projet et les tests qui cassent.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org).
+
+## License
+
+Not chosen yet: see [#9](https://github.com/madaagain/mck/issues/9).
