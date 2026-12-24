@@ -34,7 +34,7 @@ A small plugin of guardrails for AI coding agents: checks at the end of a task, 
 
 ## Scope of version 1.2
 
-1. **Agents**: a read-only scout (haiku, low), a coder for one well-described subtask that stops when the brief is unclear (sonnet, medium), an expert for subtle bugs and architecture (opus, high). `breaker` and `invariants` run at high effort.
+1. **Agents**: a read-only `scout` (haiku, low), a `coder` for one well-described subtask that stops when the brief is unclear (sonnet, medium), an `expert` for subtle bugs and architecture (opus, high). `breaker` and `invariants` run at high effort.
 2. **Agent guard**: a hook refuses a generalist agent launched without a model and says which one to choose. Forks, Plan and agents with their own model go through.
 3. **Orchestration skill**: when to delegate and when not to, how to split, what to put in a brief (goal, files, limits, done when), then review the result. No agent for a small task, 2 or 3 to code and never on the same files, 6 at most to search or review.
 4. **Cap of 6 agents at once**. A plugin cannot set it, so the init skill offers it.
@@ -54,7 +54,7 @@ Later: license, and an init skill that never asks a beginner to write a regular 
 
 Delete this section once work resumes and these points are handled.
 
-- PRs #11 to #15 are open and stacked in that order. They cover issues #1 to #5, but were written in French, before the English, Codex and Conventional Commits rules. First step: bring issues, PRs, branches, commits and files in line. This replaces issue #8.
-- PR #15 does not have the latest fixes from #14 yet. #6 has no commit: tests showed that `env` in `.claude/settings.json` sets the cap, and that `code-review` at high completes with it. #7 is not started.
-- Codex, read in its docs but not tested: it loads `hooks/hooks.json`, sets `CLAUDE_PLUGIN_ROOT`, accepts exit code 2, and matches its subagent tool as `Agent`. Known gaps: file edits arrive as a patch in `tool_input.command`, not as a `file_path`; custom agents are TOML files in `.codex/agents/`; the cap is `agents.max_concurrent_threads_per_session`; users must trust hooks in `/hooks`.
+- Open PRs are stacked, one per issue, to merge in this order: #17 (English), #1, #2, #3, #4, #5, #8 (README). Nothing is merged.
+- #6 has no commit: tests showed that `env` in `.claude/settings.json` sets the cap, and that `code-review` at high completes with it. #7 is not started.
+- #18 (Codex), read in its docs but not tested: it loads `hooks/hooks.json`, sets `CLAUDE_PLUGIN_ROOT`, accepts exit code 2, and matches its subagent tool as `Agent`. Known gaps: file edits arrive as a patch in `tool_input.command`, not as a `file_path`; custom agents are TOML files in `.codex/agents/`; the cap is `agents.max_concurrent_threads_per_session`; users must trust hooks in `/hooks`.
 - `/simplify` launches its reviewers without a model, so the agent guard makes it name one.
