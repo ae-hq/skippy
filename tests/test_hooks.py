@@ -92,6 +92,11 @@ def test_agent_accepte_si_modele_deja_choisi(projet: Path, reglage: str) -> None
     assert lancer("guard-agent.sh", projet, agent(), **{reglage: "1"}) == (0, "")
 
 
+def test_inherit_ne_choisit_pas_de_modele(projet: Path) -> None:
+    code, _ = lancer("guard-agent.sh", projet, agent(), CLAUDE_CODE_SUBAGENT_MODEL="inherit")
+    assert code == 2
+
+
 @pytest.mark.parametrize("hook", ["guard-agent.sh", "guard.sh", "guard-bash.sh", "check.sh"])
 def test_inactif_sans_kit_env(projet: Path, hook: str) -> None:
     (projet / ".claude/kit.env").unlink()
@@ -113,3 +118,17 @@ def test_lecture_du_json_avec_chaque_outil(projet: Path, tmp_path_factory, outil
     code, _ = lancer("guard-agent.sh", projet, agent("general-purpose"), PATH=str(bin_))
     assert code == (2 if outil else 0)
     assert lancer("guard-agent.sh", projet, agent("fork"), PATH=str(bin_))[0] == 0
+
+
+def test_tests_lies_a_un_fichier_accentue(projet: Path) -> None:
+    (projet / "test_création.py").write_text("def test_a():\n    assert False\n")
+    subprocess.run(["git", "add", "-A"], cwd=projet, check=True)
+    r = subprocess.run(
+        ["bash", str(HOOKS / "pytest-related.sh"), "création.py"],
+        cwd=projet,
+        env={**os.environ, "PYTEST_CMD": "echo lancé"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "lancé test_création.py" in r.stdout
