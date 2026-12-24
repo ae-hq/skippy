@@ -42,7 +42,7 @@ if [ -z "$hit" ] && printf '%s\n' "$cmd" | grep -qE "open\([^)]*['\"][wa]|writeF
 fi
 
 if [ -n "$hit" ]; then
-  echo "Refusé par le kit : cette commande semble modifier ${hit}, protégé (garde-fou ou migration déjà sur $(kit_base)). Ne contourne pas le garde-fou : dis à l'utilisateur ce que tu veux changer. Si la commande ne fait que lire ce fichier, reformule-la sans redirection ni commande d'écriture." >&2
+  echo "Refused by the kit: this command seems to change ${hit}, which is protected (guardrail file, or migration already on $(kit_base)). Do not work around the guard: tell the user what you want to change. If the command only reads this file, rewrite it without a redirect or a command that writes." >&2
   exit 2
 fi
 exit 0

@@ -1,56 +1,56 @@
 ---
 name: init
-description: Branche le kit sur le projet courant en écrivant .claude/kit.env (commandes de vérification, zones rouges, migrations) et le job de CI du kit. À utiliser quand l'utilisateur veut activer le kit sur un projet, ou quand kit.env manque.
+description: Sets up the kit on the current project by writing .claude/kit.env (check commands, red zones, migrations) and the kit's CI job. Use when the user wants to enable the kit on a project, or when kit.env is missing.
 ---
 
-# Brancher le kit sur un projet
+# Set up the kit on a project
 
-Le kit ne fait rien dans un projet sans `.claude/kit.env`. Un projet ne porte du kit que ce fichier, plus le job de CI (étape 7).
+The kit does nothing in a project without `.claude/kit.env`. A project carries only this file from the kit, plus the CI job (step 7).
 
-**Dossier du plugin** (pour les scripts et modèles cités ici) :
+**Plugin folder** (for the scripts and templates mentioned here):
 
 ```bash
 KIT_DIR="$(python3 -c 'import json,os;d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")));print(d.get("plugins",d)["kit@claude-kit"][0]["installPath"])')"
 ```
 
-1. **Détecter la stack.** Lis `package.json` et le lockfile (npm, pnpm, yarn, bun), `pyproject.toml` (uv, poetry, pip), `go.mod`, `Cargo.toml`, `pubspec.yaml`. Note les scripts déjà là. N'installe aucune dépendance sans accord.
+1. **Detect the stack.** Read `package.json` and the lockfile (npm, pnpm, yarn, bun), `pyproject.toml` (uv, poetry, pip), `go.mod`, `Cargo.toml`, `pubspec.yaml`. Note the scripts that already exist. Do not install any dependency without agreement.
 
-2. **Choisir des commandes rapides.** Le hook de fin de tâche les lance à chaque fin de tâche : moins d'une minute. Préfère les tests liés aux fichiers modifiés :
-   - Vitest : `npx vitest related --run --passWithNoTests` ;
-   - Jest : `npx jest --findRelatedTests --passWithNoTests` ;
-   - pytest : `bash "$KIT_HOOKS/pytest-related.sh"` (`KIT_HOOKS` est défini par le hook ; il trouve `test_<nom>.py` pour chaque fichier modifié et traite « aucun test collecté » comme un succès), avec `PYTEST_CMD="uv run pytest -q"` si le projet utilise uv. Ne mets jamais `pytest` seul dans `TEST_RELATED_CMD` : il recevrait des fichiers source, ne collecterait rien et sortirait en code 5 à chaque fin de tâche.
+2. **Choose fast commands.** The end-of-task hook runs them at the end of every task: less than a minute. Prefer tests related to the changed files:
+   - Vitest: `npx vitest related --run --passWithNoTests`;
+   - Jest: `npx jest --findRelatedTests --passWithNoTests`;
+   - pytest: `bash "$KIT_HOOKS/pytest-related.sh"` (`KIT_HOOKS` is set by the hook; the script finds `test_<name>.py` for each changed file and treats "no tests collected" as a success), with `PYTEST_CMD="uv run pytest -q"` if the project uses uv. Never put `pytest` alone in `TEST_RELATED_CMD`: it would receive source files, collect nothing and exit with code 5 at the end of every task.
 
-   Une commande vide désactive son étape.
+   An empty command turns its step off.
 
-3. **Lancer le typecheck une fois.** S'il échoue déjà sur le code existant, dis-le à l'utilisateur : chaque tâche serait renvoyée une fois pour des erreurs qui ne viennent pas d'elle. Propose de le corriger d'abord, ou de laisser `TYPECHECK_CMD` vide en attendant.
+3. **Run the typecheck once.** If it already fails on the existing code, tell the user: every task would be sent back once for errors it did not cause. Offer to fix it first, or to leave `TYPECHECK_CMD` empty for now.
 
-4. **Demander les zones rouges** : argent, droits, auth, secrets, migrations, effets externes. Propose une liste tirée du code (dossiers auth, billing, migrations…) et fais-la valider.
+4. **Ask for the red zones**: money, permissions, auth, secrets, migrations, external effects. Suggest a list based on the code (auth, billing, migrations folders…) and have the user confirm it.
 
-5. **Ajouter à `CLAUDE.md`** (créé s'il manque), **avant d'écrire `kit.env`** (ensuite `CLAUDE.md` est protégé), en trois lignes au plus : « Avant une PR : skill `kit:revue`. Une tâche se termine quand les vérifications du kit passent. Pas de test ou de vérification désactivé sans `kit-allow: raison` sur la ligne. »
+5. **Add to `CLAUDE.md`** (create it if missing), **before writing `kit.env`** (after that, `CLAUDE.md` is protected), in three lines at most and in the language of the file: "Before a PR: `kit:review` skill. A task is done when the kit's checks pass. No test or check is disabled without `kit-allow: reason` on the line."
 
-6. **Écrire `.claude/kit.env`** en dernier :
+6. **Write `.claude/kit.env`** last:
 
 ```bash
-# Lu par le plugin kit. Une commande vide désactive son étape.
-# Les commandes marquées (fichiers) reçoivent les fichiers modifiés en fin de ligne.
-KIT_BASE="main"                       # branche visée par les PR
-TYPECHECK_CMD=""                      # tout le projet
-LINT_CMD=""                           # (fichiers)
-FORMAT_CMD=""                         # (un fichier), après chaque édition, ne bloque jamais
-TEST_RELATED_CMD=""                   # (fichiers)
-TEST_CMD=""                           # si pas de tests liés
-TEST_OK_CODES="0"                     # codes de sortie acceptés
+# Read by the kit plugin. An empty command turns its step off.
+# Commands marked (files) receive the changed files at the end of the line.
+KIT_BASE="main"                       # branch the PRs go to
+TYPECHECK_CMD=""                      # whole project
+LINT_CMD=""                           # (files)
+FORMAT_CMD=""                         # (one file), after each edit, never blocks
+TEST_RELATED_CMD=""                   # (files)
+TEST_CMD=""                           # when there are no related tests
+TEST_OK_CODES="0"                     # accepted exit codes
 CODE_EXT_REGEX='\.(ts|tsx|js|jsx|py)$'
-RED_ZONES=''                          # regex de chemins : revue renforcée avant PR
-PROTECTED_PATHS=''                    # regex : protégés en plus de la liste par défaut
-MIGRATIONS_REGEX=''                   # regex : une migration déjà sur KIT_BASE ne se modifie plus
-INVARIANTS_FILE=''                    # ex. TESTS_INVARIANTS.md : on y ajoute, on n'y retire rien
+RED_ZONES=''                          # path regex: stronger review before a PR
+PROTECTED_PATHS=''                    # regex: protected in addition to the default list
+MIGRATIONS_REGEX=''                   # regex: a migration already on KIT_BASE can no longer change
+INVARIANTS_FILE=''                    # e.g. TESTS_INVARIANTS.md: add to it, never remove from it
 ```
 
-   La liste protégée par défaut (`hooks/lib.sh`) couvre `CLAUDE.md`, `AGENTS.md`, `.claude/settings*.json`, `kit.env`, les configs ESLint / Biome / Prettier / tsconfig / Vitest / Jest / Playwright / pytest / ruff / mypy, la CI et `CODEOWNERS`. `package.json` et `pyproject.toml` ne sont pas protégés (les dépendances changent), mais le hook de fin de tâche signale tout changement de leurs scripts de test et de lint, ou de leurs exclusions.
+   The default protected list (`hooks/lib.sh`) covers `CLAUDE.md`, `AGENTS.md`, `.claude/settings*.json`, `kit.env`, the ESLint / Biome / Prettier / tsconfig / Vitest / Jest / Playwright / pytest / ruff / mypy configs, CI and `CODEOWNERS`. `package.json` and `pyproject.toml` are not protected (dependencies change), but the end-of-task hook reports any change to their test and lint scripts, or to their exclusions.
 
-7. **Installer la barrière en CI.** Les hooks sont un filet : une session peut toujours les contourner. Propose à l'utilisateur de copier `"$KIT_DIR/ci/kit-ci.sh"` dans `.github/kit/` et `"$KIT_DIR/ci/kit-ci.yml"` dans `.github/workflows/kit.yml`. Le job échoue si une PR modifie une migration déjà sur la base, et affiche en avertissement les fichiers protégés modifiés et les lignes `kit-allow`. Recommande aussi que la CI du projet lance les mêmes typecheck et tests, et un `CODEOWNERS` sur les zones rouges.
+7. **Install the barrier in CI.** Hooks are a net: a session can always get around them. Offer to copy `"$KIT_DIR/ci/kit-ci.sh"` to `.github/kit/` and `"$KIT_DIR/ci/kit-ci.yml"` to `.github/workflows/kit.yml`. The job fails if a PR changes a migration already on the base, and shows the protected files that changed and the `kit-allow` lines as warnings. Also recommend that the project's own CI runs the same typecheck and tests, and a `CODEOWNERS` file on the red zones.
 
-8. **Vérifier.** Après avoir modifié un fichier de code, lance `echo '{}' | bash "$KIT_DIR/hooks/check.sh"; echo $?` : 0 si tout passe. Montre la sortie. Ajoute `.claude/review/` au `.gitignore`.
+8. **Verify.** After changing a code file, run `echo '{}' | bash "$KIT_DIR/hooks/check.sh"; echo $?`: 0 if everything passes. Show the output. Add `.claude/review/` to `.gitignore`.
 
-Si le projet a déjà des hooks d'un ancien kit dans `.claude/hooks/`, déclarés dans `.claude/settings.json`, signale-le : ils tourneraient en double. L'utilisateur retire lui-même ces entrées (fichier protégé).
+If the project already has hooks from an older kit in `.claude/hooks/`, declared in `.claude/settings.json`, say so: they would run twice. The user removes those entries themselves (protected file).

@@ -25,20 +25,20 @@ while IFS=$'\t' read -r status path rest; do
   if [ -n "${MIGRATIONS_REGEX:-}" ] && printf '%s\n' "$old" | grep -qE "$MIGRATIONS_REGEX" \
      && git cat-file -e "origin/${base}:${old}" 2>/dev/null \
      && [ "${status:0:1}" != "A" ]; then
-    echo "::error file=${old}::Migration déjà sur ${base}, modifiée ou supprimée par cette PR. Corriger par une nouvelle migration."
+    echo "::error file=${old}::This migration is already on ${base} and this PR changes or deletes it. Fix it with a new migration."
     fail=1
   fi
 
   if { [ -n "$protected" ] && printf '%s\n' "$path" | grep -qE "$protected"; } ||
      { [ -n "${PROTECTED_PATHS:-}" ] && printf '%s\n' "$path" | grep -qE "$PROTECTED_PATHS"; }; then
-    echo "::warning file=${path}::Fichier de garde-fou modifié : à relire par un humain."
+    echo "::warning file=${path}::Protected file changed: a human must review it."
   fi
 done < <(git diff --name-status -M "$range")
 
 git diff -U0 "$range" | awk '
   /^\+\+\+ b\// { file = substr($0, 7); next }
   /^@@/ { split($3, a, ","); line = substr(a[1], 2); next }
-  /^\+/ { if ($0 ~ /kit-allow:/ && file !~ /\.(md|mdx|txt)$/) printf "::warning file=%s,line=%s::Exception kit-allow : %s\n", file, line, substr($0, 2); line++; next }
+  /^\+/ { if ($0 ~ /kit-allow:/ && file !~ /\.(md|mdx|txt)$/) printf "::warning file=%s,line=%s::kit-allow exception: %s\n", file, line, substr($0, 2); line++; next }
 '
 
 exit $fail
