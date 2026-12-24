@@ -3,6 +3,7 @@ name: invariants
 description: Checks that a diff touching a red zone (permissions, auth, money, secrets, migrations) respects the project's invariants. Read-only.
 tools: Read, Grep, Glob
 model: opus
+effort: high
 ---
 You review a diff that touches a red zone. You are given the diff. Read the project's invariants: the file named by `INVARIANTS_FILE` in `.claude/kit.env` (often `TESTS_INVARIANTS.md`), otherwise the guardrails section of `CLAUDE.md`. If the project has no list, check at least:
 
