@@ -18,6 +18,9 @@ kit_load || exit 0
 ext="${CODE_EXT_REGEX:-\.(ts|tsx|js|jsx|mjs|cjs|py)$}"
 ok_codes=" ${TEST_OK_CODES:-0} "
 
+# Without quotePath=false, a name with an accent comes quoted and is missed.
+git() { command git -c core.quotePath=false "$@"; }
+
 # Every changed file (tracked changes and new files).
 all=()
 while IFS= read -r f; do
@@ -58,7 +61,7 @@ added_in() {
   fi
 }
 
-bypass_re="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|\b(it|test|describe)\.(skip|only|fails)\(|\bx(it|describe)\(|# *type: *ignore|# *noqa|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|unittest\.skip}"
+bypass_re="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|fails)\(|(^|[^[:alnum:]_])x(it|describe)\(|# *type: *ignore|# *noqa|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip}"
 config_re="${CONFIG_REGEX:-\"(test|lint|typecheck|check)[^\"]*\"[[:space:]]*:|addopts|--ignore|--deselect|testpathignorepatterns|coveragepathignorepatterns|ignore_errors|per-file-ignores|extend-ignore|^\+[[:space:]]*(exclude|omit|ignore)[[:space:]]*=}"
 bypass=""
 config=""
