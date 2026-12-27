@@ -1,0 +1,28 @@
+name: An idea
+description: A new check, a language, a change in how the kit works
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem you met, with a real example. Not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you change?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it works?
+      description: A test, a number, something we can check.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to work on it
