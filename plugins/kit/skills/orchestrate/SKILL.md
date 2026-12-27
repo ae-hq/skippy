@@ -18,6 +18,8 @@ An agent starts from scratch and returns only a summary. It is worth its cost wh
 | Code a clear subtask | `kit:coder` | 2 or 3 |
 | Subtle bug, architecture | `kit:expert` | 1 |
 
+In Codex, the agents are named `kit-scout`, `kit-coder` and `kit-expert`, once `kit:init` has copied them to `.codex/agents/`. If your tool cannot choose an agent type, give `model` and `reasoning_effort` in the call: the smallest model at low to search, the everyday one at medium to code, the strongest at high for a hard problem.
+
 Use the smallest number that is enough. Start with one if you are not sure how to split.
 
 ## Split

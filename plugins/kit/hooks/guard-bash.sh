@@ -30,6 +30,9 @@ while IFS= read -r t; do
   [ -n "$t" ] && [ "$t" != "/dev/null" ] && check_path "$t"
 done < <(printf '%s\n' "$cmd" | grep -oE '[0-9]?>>?[[:space:]]*[^[:space:]&;|<>()]+' | sed -E 's/^[0-9]?>>?[[:space:]]*//')
 
+# A patch given to the shell (Codex: apply_patch <<EOF).
+while IFS= read -r t; do check_path "$t"; done < <(kit_edited "$input")
+
 # 2. Commands that change files in place: every path-looking word counts.
 write_verbs='(^|[;&|[:space:](])(sed[[:space:]]+(-[a-zA-Z]*i|--in-place)|perl[[:space:]]+-[a-zA-Z]*i|tee|mv|cp|rm|truncate|dd|install|ln|git[[:space:]]+(checkout|restore|rm|mv|apply)|patch)([[:space:]]|$)'
 if [ -z "$hit" ] && printf '%s\n' "$cmd" | grep -qE "$write_verbs"; then
