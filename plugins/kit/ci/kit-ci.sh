@@ -4,6 +4,7 @@
 # Fails when the PR:
 #   - changes or deletes a migration already on the base;
 #   - removes an invariant;
+#   - leaves a mistake in kit.env that turns rules off;
 #   - disables a test or a check without "kit-allow: reason" on the line.
 # Warns, for the human reviewer, about protected files, kit-allow lines and
 # test or lint settings that change.
@@ -24,6 +25,20 @@ trap 'rm -f "$rules"' EXIT
 if ! git show "${ref}:.claude/kit.env" >"$rules" 2>/dev/null; then
   cat .claude/kit.env >"$rules" 2>/dev/null
 fi
+# Same function as in lib.sh; tests/test_kit_ci.py checks it.
+kit_env_problem() {
+  (
+    set +u
+    # shellcheck disable=SC1090
+    . "$1" 2>&1 >/dev/null
+    for name in CODE_EXT_REGEX RED_ZONES PROTECTED_DEFAULT PROTECTED_PATHS MIGRATIONS_REGEX BYPASS_REGEX CONFIG_REGEX; do
+      grep -E -- "${!name}" </dev/null >/dev/null 2>&1
+      [ $? -gt 1 ] && echo "$name is not a valid regular expression: ${!name}"
+    done
+  )
+}
+problem="$(kit_env_problem "$rules" | sed "s|$rules|.claude/kit.env|g")"
+[ -n "$problem" ] && echo "::warning file=.claude/kit.env::Mistake in the kit.env of ${base}, some rules may be off: ${problem//$'\n'/ / }"
 set +u # kit.env may name $KIT_HOOKS, which only the hooks define
 # shellcheck disable=SC1090
 . "$rules"
@@ -107,5 +122,14 @@ while IFS=$'\t' read -r file line text; do
   grep -qiE "$config" <<<"+$text" &&
     echo "::warning file=${file},line=${line}::Test or lint settings changed: a human must review them."
 done < <(printf '%s\n' "$added" | grep -E $'^([^\t]*/)?(package\\.json|pyproject\\.toml)\t')
+
+# The new kit.env must be readable: it holds the rules of the next PRs.
+if [ -f .claude/kit.env ]; then
+  problem="$(kit_env_problem ./.claude/kit.env)"
+  if [ -n "$problem" ]; then
+    echo "::error file=.claude/kit.env::Mistake in kit.env: ${problem//$'\n'/ / }"
+    fail=1
+  fi
+fi
 
 exit $fail

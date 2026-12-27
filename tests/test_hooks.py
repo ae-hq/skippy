@@ -170,6 +170,39 @@ def test_go_runs_the_tests_of_dependent_packages(project: Path) -> None:
     assert code == 2 and "Tests failed" in error and "TestB" in error
 
 
+BROKEN = {
+    'LINT_CMD="ruff': "line 2",
+    'LINT_CMD = "ruff check"': "LINT_CMD",
+    "PROTECTED_PATHS='('": "PROTECTED_PATHS is not a valid regular expression",
+    "CODE_EXT_REGEX='*.[py'": "CODE_EXT_REGEX is not a valid regular expression",
+}
+
+
+@pytest.mark.parametrize(("line", "expected"), BROKEN.items())
+def test_mistake_in_kit_env_is_reported(project: Path, line: str, expected: str) -> None:
+    (project / ".claude/kit.env").write_text(f"KIT_BASE=main\n{line}\n")
+    (project / "app.py").write_text("x = 2\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and expected in error and "Show this message to the user" in error
+    # Once per stop, and the guards keep their default list without blocking the rest.
+    assert run_hook("check.sh", project, {"stop_hook_active": True})[0] == 0
+    for name, answer in {"app.py": 0, "CLAUDE.md": 2}.items():
+        assert run_hook("guard.sh", project, {"tool_input": {"file_path": str(project / name)}})[0] == answer
+
+
+def test_mistake_in_kit_env_is_silent_when_nothing_changed(project: Path) -> None:
+    (project / ".claude/kit.env").write_text("PROTECTED_PATHS='('\n")
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "x"], cwd=project, check=True)
+    assert run_hook("check.sh", project, {}) == (0, "")
+
+
+def test_unknown_variable_in_kit_env_does_not_stop_the_checks(project: Path) -> None:
+    (project / ".claude/kit.env").write_text('TOOLS="$NOT_SET/bin"\nTYPECHECK_CMD="echo ran; false"\n')
+    (project / "app.py").write_text("x = 2\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and "Typecheck failed" in error
+
+
 def test_nothing_to_report(project: Path) -> None:
     (project / "café.py").write_text("x = 2\n")
     assert run_hook("check.sh", project, {}) == (0, "")
