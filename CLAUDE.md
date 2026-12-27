@@ -54,7 +54,7 @@ Later: an init skill that never asks a beginner to write a regular expression (#
 
 Delete this section once work resumes and these points are handled.
 
-- Pull requests to merge in this order: #28 (Python and Go), #43 (MIT, `kit@mck`), #44 (cap), #45 (Codex), then the measurements (#7) and the documentation (#29). Each one contains the previous ones: merging the last merges all.
+- Merged: #28 (Python and Go), #43 (MIT, `kit@mck`), #44 (cap), #45 (Codex). To merge: #46 (measurements), then #47 (documentation), which contains #46.
 - Before the repository is public: turn on private vulnerability reporting, which `CONTRIBUTING.md` mentions, and run the install commands of the README from GitHub.
 - Measured: the end-of-task checks, in Claude Code (`bench/README.md`). Not measured: the agents, `kit:review`, `kit:orchestrate`, the CI job, and Codex (#40).
 - Not run in a real session since the translation: `kit:review` and `kit:orchestrate` in Claude Code, `coder`, `expert`, `breaker` and `invariants` in Claude Code.
