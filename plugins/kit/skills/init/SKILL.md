@@ -7,11 +7,7 @@ description: Sets up the kit on the current project by writing .claude/kit.env (
 
 The kit does nothing in a project without `.claude/kit.env`. A project carries only this file from the kit, plus the CI job (step 7).
 
-**Plugin folder** (for the scripts and templates mentioned here):
-
-```bash
-KIT_DIR="$(python3 -c 'import json,os;d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json")));print(d.get("plugins",d)["kit@claude-kit"][0]["installPath"])')"
-```
+**Plugin folder.** The commands below call it `KIT_DIR`: it is two levels above the folder of this file (it contains `hooks/`, `ci/` and `skills/`). Check that `"$KIT_DIR/hooks/check.sh"` exists before you go on.
 
 1. **Detect the stack.** Read `package.json` and the lockfile (npm, pnpm, yarn, bun), `pyproject.toml` (uv, poetry, pip), `go.mod`, `Cargo.toml`, `pubspec.yaml`. Note the scripts that already exist. Do not install any dependency without agreement.
 

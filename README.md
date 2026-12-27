@@ -27,7 +27,7 @@ It is opt-in: nothing happens in a project until you set it up there.
 
    ```bash
    claude plugin marketplace add madaagain/mck
-   claude plugin install kit@claude-kit
+   claude plugin install kit@mck
    ```
 
 2. Open Claude Code in your project and run:
@@ -150,8 +150,8 @@ These go through without naming one:
 ## Update
 
 ```bash
-claude plugin marketplace update claude-kit
-claude plugin update kit@claude-kit
+claude plugin marketplace update mck
+claude plugin update kit@mck
 ```
 
 ## Contributing
@@ -169,4 +169,4 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org).
 
 ## License
 
-Not chosen yet: see [#9](https://github.com/madaagain/mck/issues/9).
+[MIT](LICENSE)

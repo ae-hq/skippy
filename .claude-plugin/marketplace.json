@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "claude-kit",
+  "name": "mck",
   "description": "Guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR.",
   "owner": {
     "name": "Mada"
