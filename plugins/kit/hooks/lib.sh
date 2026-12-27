@@ -10,7 +10,7 @@ export KIT_HOOKS
 # Files that define how the work is checked: changing one could make a
 # failing check pass. Applied in every project; kit.env can replace it
 # (PROTECTED_DEFAULT) or add to it (PROTECTED_PATHS).
-KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|\.?mypy\.ini|pyrightconfig\.json|\.flake8|\.?pylintrc(\.toml)?|\.golangci\.(ya?ml|toml|json)|staticcheck\.conf|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
+KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|\.codex/(config\.toml|hooks\.json)|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|\.?mypy\.ini|pyrightconfig\.json|\.flake8|\.?pylintrc(\.toml)?|\.golangci\.(ya?ml|toml|json)|staticcheck\.conf|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
 
 kit_load() {
   KIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
@@ -78,6 +78,23 @@ kit_fresh_base() {
     git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 fetch -q origin "$base" 2>/dev/null \
     && printf '%s' "$now" > "$stamp"
   return 0
+}
+
+# The repo-relative files a call edits, one per line. Claude Code gives an
+# absolute tool_input.file_path. Codex gives a patch in tool_input.command,
+# with paths relative to the session's folder.
+kit_edited() {
+  local json="$1" file cwd
+  file="$(kit_json "$json" tool_input.file_path)"
+  if [ -n "$file" ]; then printf '%s\n' "${file#"$KIT_ROOT"/}"; return; fi
+  cwd="$(kit_json "$json" cwd)"
+  kit_json "$json" tool_input.command | tr -d '\r' |
+    sed -nE 's/^[[:space:]]*\*\*\* (Add File|Update File|Delete File|Move to): (.*[^[:space:]])[[:space:]]*$/\2/p' |
+    while IFS= read -r file; do
+      file="${file#./}"
+      case "$file" in /*) ;; *) file="${cwd:-$KIT_ROOT}/$file" ;; esac
+      printf '%s\n' "${file#"$KIT_ROOT"/}"
+    done
 }
 
 # Is this repo-relative path protected?

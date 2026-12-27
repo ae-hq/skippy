@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -255,3 +256,96 @@ def test_related_tests_of_an_accented_file(project: Path) -> None:
         check=False,
     )
     assert "ran test_café.py" in r.stdout
+
+
+def codex(tool: str, tool_input: dict, cwd: Path) -> dict:
+    """The input Codex 0.161.0 sends, recorded in a real session."""
+    return {
+        "session_id": "s",
+        "turn_id": "t",
+        "transcript_path": "/tmp/t.jsonl",
+        "cwd": str(cwd),
+        "hook_event_name": "PreToolUse",
+        "model": "gpt-6-luna",
+        "permission_mode": "bypassPermissions",
+        "tool_name": tool,
+        "tool_input": tool_input,
+        "tool_use_id": "call_1",
+    }
+
+
+def patch(*lines: str) -> dict:
+    return {"command": "\n".join(["*** Begin Patch", *lines, "*** End Patch"])}
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["*** Update File: AGENTS.md", "@@", "-a", "+b"],
+        ["*** Add File: ok.txt", "+a", "*** Delete File: ruff.toml"],
+        ["*** Update File: app.py", "*** Move to: .codex/config.toml", "@@", "-a", "+b"],
+        ["*** Update File: {root}/AGENTS.md", "@@", "-a", "+b"],
+    ],
+)
+def test_codex_patch_to_a_protected_file_is_refused(project: Path, lines: list[str]) -> None:
+    edit = patch(*[x.format(root=project.resolve()) for x in lines])
+    assert run_hook("guard.sh", project, codex("apply_patch", edit, project.resolve()))[0] == 2
+    shell = {"command": f"apply_patch <<'EOF'\n{edit['command']}\nEOF"}
+    assert run_hook("guard-bash.sh", project, codex("Bash", shell, project.resolve()))[0] == 2
+
+
+def test_codex_patch_to_an_ordinary_file_is_allowed(project: Path) -> None:
+    # The text of the patch may name a protected file.
+    edit = patch("*** Update File: app.py", "@@", "-x = 1", "+x = 'AGENTS.md'", "*** Add File: my file.py", "+y = 1")
+    assert run_hook("guard.sh", project, codex("apply_patch", edit, project.resolve())) == (0, "")
+
+
+def test_codex_patch_from_a_subfolder(project: Path) -> None:
+    (project / ".claude/kit.env").write_text("KIT_BASE=main\nMIGRATIONS_REGEX='^db/.*\\.sql$'\nFORMAT_CMD='echo done >>'\n")
+    (project / "db").mkdir()
+    (project / "db/1.sql").write_text("a\n")
+    subprocess.run(["git", "add", "-A"], cwd=project, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], cwd=project, check=True)
+    edit = codex("apply_patch", patch("*** Update File: 1.sql", "@@", "-a", "+b"), (project / "db").resolve())
+    assert run_hook("guard.sh", project / "db", edit)[0] == 2
+    assert run_hook("format.sh", project / "db", edit) == (0, "")
+    assert (project / "db/1.sql").read_text() == "a\ndone\n"
+
+
+def test_codex_formats_every_file_of_a_patch(project: Path) -> None:
+    (project / ".claude/kit.env").write_text("FORMAT_CMD='echo done >>'\n")
+    (project / "my file.py").write_text("")
+    edit = patch("*** Update File: app.py", "@@", "-a", "+b", "*** Add File: my file.py", "+y", "*** Delete File: old.py")
+    assert run_hook("format.sh", project, codex("apply_patch", edit, project.resolve())) == (0, "")
+    assert (project / "app.py").read_text().endswith("done\n")
+    assert (project / "my file.py").read_text() == "done\n"
+    assert not (project / "old.py").exists()
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        ({"fork_turns": "none"}, 2),
+        ({"fork_turns": "none", "agent_type": "explorer"}, 2),
+        ({"fork_turns": "none", "agent_type": "kit-scout"}, 0),
+        ({"fork_turns": "none", "model": "gpt-6-luna"}, 0),
+        ({}, 0),
+    ],
+)
+def test_codex_agent_from_scratch_needs_a_model(project: Path, extra: dict, expected: int) -> None:
+    call = codex("collaborationspawn_agent", {"task_name": "search", "message": "x", **extra}, project)
+    assert run_hook("guard-agent.sh", project, call)[0] == expected
+
+
+def test_codex_agents_are_the_same_as_claude_code() -> None:
+    kit = HOOKS.parent
+    sources = sorted((kit / "agents").glob("*.md"))
+    assert [f"kit-{s.stem}" for s in sources] == sorted(f.stem for f in (kit / "codex/agents").glob("*.toml"))
+    for source in sources:
+        _, front, body = source.read_text().split("---\n", 2)
+        fields = dict(line.split(": ", 1) for line in front.splitlines())
+        agent_ = tomllib.loads((kit / f"codex/agents/kit-{source.stem}.toml").read_text())
+        assert agent_["name"] == f"kit-{source.stem}"
+        assert agent_["description"] == fields["description"]
+        assert agent_["model_reasoning_effort"] == fields["effort"]
+        assert agent_["developer_instructions"].strip() == body.strip()

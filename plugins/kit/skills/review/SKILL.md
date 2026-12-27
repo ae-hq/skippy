@@ -9,10 +9,10 @@ The level of review follows the risk of the diff, not its size. A long PR withou
 
 1. **The diff.** Base: `KIT_BASE` in `.claude/kit.env`, otherwise the default branch of the remote. Run `git fetch origin <base>`, then write `git diff origin/<base>...HEAD` to `.claude/review/current.diff` and the list of files to `.claude/review/files.txt`. Check that `.claude/review/` is ignored by git.
 
-2. **Bug review, always.** Run the built-in `code-review` skill on the branch, at the `high` level.
-   **If this skill is not in the list of available skills, or if it refuses the `high` level, stop and tell the user.** Do not do your own version of the review instead: the user would believe the built-in one had run.
+2. **Bug review, always.** In Claude Code, run the built-in `code-review` skill on the branch, at the `high` level. In Codex, run `codex review --base origin/<base>`, outside the sandbox: it cannot start inside. If that is refused, ask the user to run `/review` against the base branch and to come back with the result.
+   **If this review is not available, or if it refuses the `high` level, stop and tell the user.** Do not do your own version of the review instead: the user would believe the built-in one had run.
 
-3. **Red zone.** If a file in `files.txt` matches `RED_ZONES` in `.claude/kit.env`, launch in parallel, in the same message:
+3. **Red zone.** If a file in `files.txt` matches `RED_ZONES` in `.claude/kit.env`, launch in parallel, in the same message (in Codex, the agents are named `kit-invariants` and `kit-breaker`):
    - the `invariants` agent, with the path of the diff;
    - the `breaker` agent, with the path of the diff and the project's test command (`TEST_CMD`, and the integration test command if the project has one).
 
