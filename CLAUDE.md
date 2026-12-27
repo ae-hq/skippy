@@ -41,7 +41,7 @@ A small plugin of guardrails for AI coding agents: checks at the end of a task, 
 5. **CI check**: the PR never chooses the rules that judge it.
 6. **Leaked key detection in CI**, on every commit of the PR.
 
-Later: license, and an init skill that never asks a beginner to write a regular expression.
+Later: an init skill that never asks a beginner to write a regular expression (#10), and the issues open to contributors (#30 to #42).
 
 ## Before calling it done
 
@@ -54,9 +54,9 @@ Later: license, and an init skill that never asks a beginner to write a regular 
 
 Delete this section once work resumes and these points are handled.
 
-- Done, in English: #1 to #5, #8, #17 and #27 (Python and Go). #27 releases 1.2.0 before the measurements, at the owner's request: #7 only measures.
-- Next: #6, then #18 (Codex), then #7 (ask for a budget first). #9 (license) needs a decision from the owner. #10 comes last.
-- #6 has no commit: tests showed that `env` in `.claude/settings.json` sets the cap, and that `code-review` at high completes with it.
-- After the translation, only `scout`, the agent guard, `kit:init` and the end-of-task hook were run again in a real session. The other agents and skills were not.
-- #18 (Codex), read in its docs but not tested: it loads `hooks/hooks.json`, sets `CLAUDE_PLUGIN_ROOT`, accepts exit code 2, and matches its subagent tool as `Agent`. Known gaps: file edits arrive as a patch in `tool_input.command`, not as a `file_path`; custom agents are TOML files in `.codex/agents/`; the cap is `agents.max_concurrent_threads_per_session`; users must trust hooks in `/hooks`.
+- Merged: #28 (Python and Go), #43 (MIT, `kit@mck`), #44 (cap), #45 (Codex). To merge: #46 (measurements), then #47 (documentation), which contains #46.
+- Before the repository is public: turn on private vulnerability reporting, which `CONTRIBUTING.md` mentions, and run the install commands of the README from GitHub.
+- Measured: the end-of-task checks, in Claude Code (`bench/README.md`). Not measured: the agents, `kit:review`, `kit:orchestrate`, the CI job, and Codex (#40).
+- Not run in a real session since the translation: `kit:review` and `kit:orchestrate` in Claude Code, `coder`, `expert`, `breaker` and `invariants` in Claude Code.
+- Codex 0.161.0: its agent tool is named `collaborationspawn_agent` in the hook input, unlike in the docs, and offers no agent type with some models. Its sandbox may refuse to write in `.codex/`.
 - `/simplify` launches its reviewers without a model, so the agent guard makes it name one.
