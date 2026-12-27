@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Stop: sends the agent back to work, once, while
+#   - kit.env has a mistake that turns checks off;
 #   - the typecheck, the lint or the tests related to the changed files fail;
 #   - the diff adds a bypass (skipped test, ignore comment) without
 #     "kit-allow: reason" on the line;
@@ -27,6 +28,13 @@ while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] && all+=("$f")
 done < <({ git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard 2>/dev/null; } | sort -u)
 [ "${#all[@]}" -eq 0 ] && exit 0
+
+problem="$(kit_env_problem ./.claude/kit.env)"
+if [ -n "$problem" ]; then
+  printf '%s\n' "The kit cannot read .claude/kit.env, so your work was not checked:" "$problem" "" \
+    "This file is protected: do not change it. Show this message to the user and suggest the corrected line." >&2
+  exit 2
+fi
 
 code=()
 for f in "${all[@]}"; do printf '%s\n' "$f" | grep -qE "$ext" && code+=("$f"); done

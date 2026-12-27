@@ -142,6 +142,20 @@ def test_changed_go_lint_settings_are_reported(repo: Path) -> None:
     assert code == 0 and "::warning file=.golangci.yml" in output
 
 
+@pytest.mark.parametrize("line", ['LINT_CMD="ruff', "PROTECTED_PATHS='('"])
+def test_mistake_in_kit_env(repo: Path, line: str) -> None:
+    write(repo, ".claude/kit.env", f"{RULES}{line}\n")
+    commit(repo)
+    code, output = run_check(repo)
+    assert code == 1 and "::error file=.claude/kit.env::Mistake" in output
+    # Already on the base: the PR that repairs it can go through.
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    write(repo, ".claude/kit.env", RULES)
+    commit(repo)
+    code, output = run_check(repo)
+    assert code == 0 and "::warning file=.claude/kit.env::Mistake in the kit.env of main" in output
+
+
 def test_missing_base_fails(repo: Path) -> None:
     assert run_check(repo, "unknown")[0] == 1
 
@@ -180,6 +194,13 @@ def test_same_lists_as_the_hooks() -> None:
     assert pattern("ci/kit-ci.sh", "default=") == pattern("hooks/lib.sh", "KIT_PROTECTED_DEFAULT=")
     assert pattern("ci/kit-ci.sh", "bypass=") == pattern("hooks/check.sh", "bypass_re=")
     assert pattern("ci/kit-ci.sh", "config=") == pattern("hooks/check.sh", "config_re=")
+
+
+def test_same_kit_env_check_as_the_hooks() -> None:
+    def function(file: str) -> str:
+        return (KIT / file).read_text().split("kit_env_problem() {")[1].split("\n}\n")[0]
+
+    assert function("ci/kit-ci.sh") == function("hooks/lib.sh")
 
 
 def test_removed_unnumbered_invariant_among_numbered_ones(repo: Path) -> None:

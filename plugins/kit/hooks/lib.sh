@@ -16,11 +16,26 @@ kit_load() {
   KIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
   [ -f "$KIT_ROOT/.claude/kit.env" ] || return 1
   cd "$KIT_ROOT" || return 1
+  set +u # an unknown variable in kit.env must not stop the hook
   # shellcheck disable=SC1091
-  . ./.claude/kit.env
+  . ./.claude/kit.env 2>/dev/null # check.sh reports what is wrong in it
+  set -u
   export PYTEST_CMD # read by pytest-related.sh
   PROTECTED_DEFAULT="${PROTECTED_DEFAULT-$KIT_PROTECTED_DEFAULT}"
   return 0
+}
+
+# What is wrong in a kit.env, or nothing: a typo would turn checks off silently.
+kit_env_problem() {
+  (
+    set +u
+    # shellcheck disable=SC1090
+    . "$1" 2>&1 >/dev/null
+    for name in CODE_EXT_REGEX RED_ZONES PROTECTED_DEFAULT PROTECTED_PATHS MIGRATIONS_REGEX BYPASS_REGEX CONFIG_REGEX; do
+      grep -E -- "${!name}" </dev/null >/dev/null 2>&1
+      [ $? -gt 1 ] && echo "$name is not a valid regular expression: ${!name}"
+    done
+  )
 }
 
 # For a project with several languages, in kit.env: runs a command on the files
