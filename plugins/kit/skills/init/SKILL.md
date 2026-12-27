@@ -5,7 +5,7 @@ description: Sets up the kit on the current project by writing .claude/kit.env (
 
 # Set up the kit on a project
 
-The kit does nothing in a project without `.claude/kit.env`. A project carries only this file from the kit, plus the CI job (step 7).
+The kit does nothing in a project without `.claude/kit.env`. A project carries only this file from the kit, plus the CI job (step 8).
 
 **Plugin folder.** The commands below call it `KIT_DIR`: it is two levels above the folder of this file (it contains `hooks/`, `ci/` and `skills/`). Check that `"$KIT_DIR/hooks/check.sh"` exists before you go on.
 
@@ -36,7 +36,13 @@ The kit does nothing in a project without `.claude/kit.env`. A project carries o
 
 5. **Add to `CLAUDE.md`** (create it if missing), **before writing `kit.env`** (after that, `CLAUDE.md` is protected), in three lines at most and in the language of the file: "Before a PR: `kit:review` skill. A task is done when the kit's checks pass. No test or check is disabled without `kit-allow: reason` on the line."
 
-6. **Write `.claude/kit.env`** last:
+6. **Offer a cap of 6 subagents at once**, also before `kit.env`, which protects the settings. The default is much higher, and a plugin cannot set it. If the user agrees, merge this into `.claude/settings.json` without touching the rest:
+
+   ```json
+   { "env": { "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "6" } }
+   ```
+
+7. **Write `.claude/kit.env`** last:
 
 ```bash
 # Read by the kit plugin. An empty command turns its step off.
@@ -57,8 +63,8 @@ INVARIANTS_FILE=''                    # e.g. TESTS_INVARIANTS.md: add to it, nev
 
    The default protected list (`hooks/lib.sh`) covers `CLAUDE.md`, `AGENTS.md`, `.claude/settings*.json`, `kit.env`, the ESLint / Biome / Prettier / tsconfig / Vitest / Jest / Playwright / pytest / ruff / flake8 / pylint / mypy / pyright / golangci-lint / staticcheck configs, CI and `CODEOWNERS`. `package.json` and `pyproject.toml` are not protected (dependencies change), but the end-of-task hook reports any change to their test and lint scripts, or to their exclusions.
 
-7. **Install the barrier in CI.** Hooks are a net: a session can always get around them. Offer to copy `"$KIT_DIR/ci/kit-ci.sh"` to `.github/kit/` and `"$KIT_DIR/ci/kit-ci.yml"` to `.github/workflows/kit.yml`. The job fails if a PR changes a migration already on the base, removes an invariant, disables a check without `kit-allow: reason` or contains a secret key (Gitleaks), and shows the protected files that changed and the `kit-allow` lines as warnings. Also recommend that the project's own CI runs the same typecheck and tests, and a `CODEOWNERS` file on the red zones.
+8. **Install the barrier in CI.** Hooks are a net: a session can always get around them. Offer to copy `"$KIT_DIR/ci/kit-ci.sh"` to `.github/kit/` and `"$KIT_DIR/ci/kit-ci.yml"` to `.github/workflows/kit.yml`. The job fails if a PR changes a migration already on the base, removes an invariant, disables a check without `kit-allow: reason` or contains a secret key (Gitleaks), and shows the protected files that changed and the `kit-allow` lines as warnings. Also recommend that the project's own CI runs the same typecheck and tests, and a `CODEOWNERS` file on the red zones.
 
-8. **Verify.** After changing a code file, run `echo '{}' | bash "$KIT_DIR/hooks/check.sh"; echo $?`: 0 if everything passes. Show the output. Add `.claude/review/` to `.gitignore`.
+9. **Verify.** After changing a code file, run `echo '{}' | bash "$KIT_DIR/hooks/check.sh"; echo $?`: 0 if everything passes. Show the output. Add `.claude/review/` to `.gitignore`.
 
 If the project already has hooks from an older kit in `.claude/hooks/`, declared in `.claude/settings.json`, say so: they would run twice. The user removes those entries themselves (protected file).
