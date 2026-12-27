@@ -15,7 +15,7 @@ input="$(cat)"
 kit_load || exit 0
 [ "$(kit_json "$input" stop_hook_active)" = "true" ] && exit 0
 
-ext="${CODE_EXT_REGEX:-\.(ts|tsx|js|jsx|mjs|cjs|py)$}"
+ext="${CODE_EXT_REGEX:-\.(ts|tsx|js|jsx|mjs|cjs|py|pyi|go)$}"
 ok_codes=" ${TEST_OK_CODES:-0} "
 
 # Without quotePath=false, a name with an accent comes quoted and is missed.
@@ -61,8 +61,8 @@ added_in() {
   fi
 }
 
-bypass_re="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|fails)\(|(^|[^[:alnum:]_])x(it|describe)\(|# *type: *ignore|# *noqa|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip}"
-config_re="${CONFIG_REGEX:-\"(test|lint|typecheck|check)[^\"]*\"[[:space:]]*:|addopts|--ignore|--deselect|testpathignorepatterns|coveragepathignorepatterns|ignore_errors|per-file-ignores|extend-ignore|^\+[[:space:]]*(exclude|omit|ignore)[[:space:]]*=}"
+bypass_re="${BYPASS_REGEX:-eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|biome-ignore|(^|[^[:alnum:]_])(it|test|describe)\.(skip|only|fails)\(|(^|[^[:alnum:]_])x(it|describe)\(|# *type: *ignore|# *((ruff|flake8): *)?(noqa|NOQA)|# *ruff: *(ignore|disable|file-ignore)\[|# *pyright: *(ignore|basic|.*= *(false|none))|# *mypy: *(ignore|disable|allow|no-)|# *pylint: *(disable|skip-file)|# *pragma: *no cover|pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.(skip|expectedFailure)|self\.skipTest\(|raise +(unittest\.)?SkipTest|//nolint|# *nosec|//gosec:disable|//lint:(ignore|file-ignore)|(^|[^[:alnum:]_])(t|b|f|tb|T\(\))\.Skip(f|Now)?\(}"
+config_re="${CONFIG_REGEX:-\"(test|lint|typecheck|check)[^\"]*\"[[:space:]]*:|addopts|--ignore|--deselect|testpathignorepatterns|coveragepathignorepatterns|ignore_errors|per-file-ignores|extend-ignore|ignore_missing_imports|disable_error_code|typecheckingmode|^\+[[:space:]]*(report[a-z]+|(extend-)?exclude|omit|ignore)[[:space:]]*=}"
 bypass=""
 config=""
 for f in "${all[@]}"; do

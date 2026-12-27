@@ -10,7 +10,7 @@ export KIT_HOOKS
 # Files that define how the work is checked: changing one could make a
 # failing check pass. Applied in every project; kit.env can replace it
 # (PROTECTED_DEFAULT) or add to it (PROTECTED_PATHS).
-KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|pytest\.ini|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|mypy\.ini|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
+KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|\.?mypy\.ini|pyrightconfig\.json|\.flake8|\.?pylintrc(\.toml)?|\.golangci\.(ya?ml|toml|json)|staticcheck\.conf|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
 
 kit_load() {
   KIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
@@ -18,8 +18,21 @@ kit_load() {
   cd "$KIT_ROOT" || return 1
   # shellcheck disable=SC1091
   . ./.claude/kit.env
+  export PYTEST_CMD # read by pytest-related.sh
   PROTECTED_DEFAULT="${PROTECTED_DEFAULT-$KIT_PROTECTED_DEFAULT}"
   return 0
+}
+
+# For a project with several languages, in kit.env: runs a command on the files
+# that match a regex, and succeeds when there are none.
+#   lint() { kit_only '\.py$' ruff check -- "$@"; }
+kit_only() {
+  local re="$1" cmd=() files=() f
+  shift
+  while [ $# -gt 0 ] && [ "$1" != "--" ]; do cmd+=("$1"); shift; done
+  [ $# -gt 0 ] && shift
+  for f in "$@"; do printf '%s\n' "$f" | grep -qE "$re" && files+=("$f"); done
+  [ "${#files[@]}" -eq 0 ] || "${cmd[@]}" "${files[@]}"
 }
 
 # Read one field (dotted path) from the hook's JSON input.

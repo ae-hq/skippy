@@ -21,7 +21,7 @@ The level of review follows the risk of the diff, not its size. A long PR withou
    **Red tests from the breaker.** None stays red at the end of the review, otherwise the end-of-task hook blocks. For each one, only one of these three outcomes:
    - the code is fixed and the test passes;
    - the scenario is impossible in real life: adapt the test and explain why in its docstring;
-   - the defect is known and left for later, with the user's agreement: mark the test as an expected failure (`it.fails` / `test.fails`, `@pytest.mark.xfail(strict=True)`) with `kit-allow: breaker, <the defect>` on the line. It will show in the PR.
+   - the defect is known and left for later, with the user's agreement: mark the test as an expected failure (`it.fails` / `test.fails`, `@pytest.mark.xfail(strict=True)`; Go has none, so `t.Skip("known defect")`) with `kit-allow: breaker, <the defect>` on the line. It will show in the PR.
 
 5. **Check again.** Run the typecheck and the whole test suite again, and keep the output.
 

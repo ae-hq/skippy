@@ -46,6 +46,129 @@ def test_bypass_is_reported(project: Path, name: str, bypass: str) -> None:
     assert run_hook("check.sh", project, {"stop_hook_active": True})[0] == 0
 
 
+# Cut in two, so that this file does not disable anything itself.
+DISABLED = {
+    "a.py": [
+        "# ruff: no" + "qa",
+        "# flake8: no" + "qa",
+        "x = 1  # NO" + "QA",
+        "# ruff: file-" + "ignore[F401]",
+        "x = 1  # pyright: " + "ignore[reportCall]",
+        "# pyright: strict, reportCall=" + "false",
+        "# mypy: " + "ignore-errors",
+        "# pylint: " + "disable=all",
+        "self.skip" + "Test('x')",
+        "raise unittest.Skip" + "Test('x')",
+        "x = 1  # no" + "sec",
+    ],
+    "a.go": [
+        "x() //no" + "lint:errcheck",
+        "x() // #no" + "sec G104",
+        "//lint:" + "ignore U1000 later",
+    ],
+    "a_test.go": [
+        "\tt.Sk" + 'ip("later")',
+        "\ttb.Sk" + 'ipf("later %d", 1)',
+        "\tb.Skip" + "Now()",
+        "\ts.T().Sk" + "ip()",
+    ],
+    "a.test.ts": ["it.sk" + "ip('x', f)"],
+}
+
+
+@pytest.mark.parametrize(("name", "line"), [(n, x) for n, lines in DISABLED.items() for x in lines])
+def test_disabled_check_is_reported_in_each_language(project: Path, name: str, line: str) -> None:
+    (project / name).write_text(f"{line}\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and f"{name}: +{line}" in error
+    comment = "#" if name.endswith(".py") else "//"
+    (project / name).write_text(f"{line} {comment} kit-allow: known\n")
+    assert run_hook("check.sh", project, {}) == (0, "")
+
+
+@pytest.mark.parametrize(
+    ("name", "line"),
+    [
+        ("a.go", "reader.Skip(4)"),
+        ("a.go", "buf.Skip(n)"),
+        ("a.go", "// Skip returns the next token"),
+        ("a.py", "# pyright: strict"),
+        ("a.py", "# mypy: disallow-untyped-defs"),
+        ("a.py", "skip_tests = False"),
+        ("a.ts", "const shouldSkipTests = isSkipTest(x)"),
+    ],
+)
+def test_ordinary_line_is_not_reported(project: Path, name: str, line: str) -> None:
+    (project / name).write_text(f"{line}\n")
+    assert run_hook("check.sh", project, {}) == (0, "")
+
+
+@pytest.mark.parametrize("name", ["a.ts", "a.py", "a.pyi", "a.go"])
+def test_checks_run_for_each_language(project: Path, name: str) -> None:
+    (project / ".claude/kit.env").write_text("TYPECHECK_CMD='echo ran; false'\n")
+    (project / name).write_text("\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and "Typecheck failed" in error
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["pytest.toml", ".pytest.ini", ".mypy.ini", "pyrightconfig.json", ".flake8", ".pylintrc"]
+    + ["pylintrc.toml", "api/.golangci.yml", ".golangci.yaml", ".golangci.toml", "staticcheck.conf"],
+)
+def test_settings_of_each_language_are_protected(project: Path, name: str) -> None:
+    edit = {"tool_input": {"file_path": str(project / name)}}
+    assert run_hook("guard.sh", project, edit)[0] == 2
+
+
+@pytest.mark.parametrize(
+    "line", ['reportCall = "none"', 'typeCheckingMode = "off"', "extend-exclude = ['a']", "ignore_missing_imports = true"]
+)
+def test_weaker_python_settings_are_reported(project: Path, line: str) -> None:
+    (project / "pyproject.toml").write_text(f"[tool.x]\n{line}\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and line in error
+
+
+def test_pytest_command_of_kit_env_is_used(project: Path) -> None:
+    (project / ".claude/kit.env").write_text(
+        "PYTEST_CMD='echo my-runner'\nTEST_OK_CODES=9\nTEST_RELATED_CMD='bash \"$KIT_HOOKS/pytest-related.sh\"'\n"
+    )
+    (project / "test_new.py").write_text("x = 1\n")
+    assert "my-runner test_new.py" in run_hook("check.sh", project, {})[1]
+
+
+def test_each_command_receives_only_its_files(project: Path) -> None:
+    (project / ".claude/kit.env").write_text(
+        """lint() { kit_only '\\.py$' echo python -- "$@"; kit_only '\\.ts$' false -- "$@" && kit_only '\\.go$' echo go run -- "$@"; }
+LINT_CMD=lint
+TEST_OK_CODES=9
+"""
+    )
+    (project / "a b.py").write_text("x = 1\n")
+    (project / "a.go").write_text("package a\n")
+    lines = run_hook("check.sh", project, {})[1].splitlines()
+    assert "python a b.py" in lines and "go run a.go" in lines
+
+
+def test_go_runs_the_tests_of_dependent_packages(project: Path) -> None:
+    if not shutil.which("go"):
+        pytest.skip("go is missing")  # kit-allow: tool missing on this machine
+    (project / ".claude/kit.env").write_text('TYPECHECK_CMD="go vet ./..."\nTEST_CMD="go test ./..."\n')
+    for name, text in {
+        "go.mod": "module x\n\ngo 1.21\n",
+        "a/a.go": "package a\n\nfunc A() int { return 1 }\n",
+        "b/b_test.go": 'package b\n\nimport (\n\t"testing"\n\n\t"x/a"\n)\n\n'
+        'func TestB(t *testing.T) {\n\tif a.A() != 1 {\n\t\tt.Fatal("wrong")\n\t}\n}\n',
+    }.items():
+        (project / name).parent.mkdir(exist_ok=True)
+        (project / name).write_text(text)
+    assert run_hook("check.sh", project, {}) == (0, "")
+    (project / "a/a.go").write_text("package a\n\nfunc A() int { return 2 }\n")
+    code, error = run_hook("check.sh", project, {})
+    assert code == 2 and "Tests failed" in error and "TestB" in error
+
+
 def test_nothing_to_report(project: Path) -> None:
     (project / "café.py").write_text("x = 2\n")
     assert run_hook("check.sh", project, {}) == (0, "")
