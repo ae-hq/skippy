@@ -11,6 +11,8 @@ An agent can say "done" while the tests fail, skip a test to make it pass, or ed
 - **The right model for each subagent**: a small one to search, a strong one for hard bugs.
 - **A CI job**: frozen migrations, disabled tests and leaked keys fail the PR.
 
+It knows TypeScript, JavaScript, Python and Go, alone or together in one project.
+
 It is opt-in: nothing happens in a project until you set it up there.
 
 ## Requirements
@@ -25,7 +27,7 @@ It is opt-in: nothing happens in a project until you set it up there.
 
    ```bash
    claude plugin marketplace add madaagain/mck
-   claude plugin install kit@claude-kit
+   claude plugin install kit@mck
    ```
 
 2. Open Claude Code in your project and run:
@@ -105,6 +107,24 @@ Sometimes a skipped test is the right choice. Say why, on the same line:
 
 The exception goes through, and the review and the CI job both show it to a human.
 
+In Go, it goes after the marker:
+
+```go
+t.Skip("needs a printer") // kit-allow: no printer in CI
+```
+
+### Languages
+
+`/kit:init` suggests these commands. Any other command works too.
+
+| | TypeScript, JavaScript | Python | Go |
+|---|---|---|---|
+| Typecheck | `tsc` | mypy or pyright | `go vet` |
+| Lint | ESLint, Biome | ruff | golangci-lint |
+| Tests | Vitest or Jest, related files | pytest, related files | `go test`, affected packages |
+
+For another language, set your commands and `CODE_EXT_REGEX`. Its skipped tests and ignore comments are not recognized until you set `BYPASS_REGEX`.
+
 ### Subagents that need no model
 
 These go through without naming one:
@@ -130,8 +150,8 @@ These go through without naming one:
 ## Update
 
 ```bash
-claude plugin marketplace update claude-kit
-claude plugin update kit@claude-kit
+claude plugin marketplace update mck
+claude plugin update kit@mck
 ```
 
 ## Contributing
@@ -149,4 +169,4 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org).
 
 ## License
 
-Not chosen yet: see [#9](https://github.com/madaagain/mck/issues/9).
+[MIT](LICENSE)

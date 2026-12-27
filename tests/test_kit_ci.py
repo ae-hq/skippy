@@ -120,6 +120,28 @@ def test_disabled_test_with_reason_is_reported(repo: Path) -> None:
     assert code == 0 and "kit-allow exception" in output
 
 
+@pytest.mark.parametrize(
+    ("name", "line"),
+    [("a_test.go", "\tt.Sk" + 'ip("later")'), ("a.go", "x() //no" + "lint"), ("a.py", "# ruff: no" + "qa")],
+)
+def test_disabled_check_in_python_and_go(repo: Path, name: str, line: str) -> None:
+    write(repo, name, f"{line}\n")
+    commit(repo)
+    code, output = run_check(repo)
+    assert code == 1 and f"file={name},line=1" in output
+    write(repo, name, f"{line} // kit-allow: known\n")
+    commit(repo)
+    code, output = run_check(repo)
+    assert code == 0 and "kit-allow exception" in output
+
+
+def test_changed_go_lint_settings_are_reported(repo: Path) -> None:
+    write(repo, ".golangci.yml", "version: '2'\n")
+    commit(repo)
+    code, output = run_check(repo)
+    assert code == 0 and "::warning file=.golangci.yml" in output
+
+
 def test_missing_base_fails(repo: Path) -> None:
     assert run_check(repo, "unknown")[0] == 1
 
