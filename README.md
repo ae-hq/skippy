@@ -45,7 +45,9 @@ codex plugin marketplace add madaagain/mck
 codex plugin add kit@mck
 ```
 
-**2. Turn it on in your project.** Open your tool in the project and run `/kit:init` (`$kit:init` in Codex). It finds your stack, asks which parts of the code are sensitive, and writes one file: `.claude/kit.env`. It also offers to add the CI job.
+**2. Turn it on in your project.** Open your tool in the project and run `/kit:init` (`$kit:init` in Codex). It finds your stack, asks which parts of the code are sensitive, and writes `.claude/kit.env`.
+
+By default, the kit is for you only: git ignores its files on your machine, so there is nothing to commit and your team sees no change. When your team wants it too, run `/kit:init` again and choose team mode: the files are committed and a CI job checks every PR.
 
 **3. Work as usual.** Before you open a PR, run `/kit:review` (`$kit:review` in Codex).
 
@@ -56,7 +58,7 @@ codex plugin add kit@mck
 | **The agent says "done"** | Runs your typecheck, your lint and the tests related to the changed files. Reports skipped tests, new ignore comments, weaker test settings and removed rules. The agent is sent back once, never in a loop. |
 | **It edits a file or runs a command** | Refuses to change your test, lint or CI settings, or a migration that is already on the base branch. Formats the other files. |
 | **It starts another agent** | Refuses if no model was chosen: it would silently use the one of the conversation, often the most expensive. |
-| **You open a PR** | A CI job checks again. A session can get around a local check, not this one. |
+| **You open a PR** | In team mode, a CI job checks again. A session can get around a local check, not this one. |
 
 <details>
 <summary><b>What makes the CI job fail</b></summary>
@@ -170,7 +172,7 @@ For another language, set your commands and `CODE_EXT_REGEX`. Its skipped tests 
 | End-of-task checks, protected files, formatting | yes | yes |
 | Skills | yes | yes |
 | Refusing an agent without a model | yes | yes, for an agent that starts from scratch |
-| Agents of the kit | included | `kit:init` copies them to `.codex/agents/`, named `kit-scout`, `kit-coder`… |
+| Agents of the kit | included | `kit:init` copies them to `~/.codex/agents/`, or `.codex/agents/` in team mode, named `kit-scout`, `kit-coder`… |
 | Models of these agents | as in the table above | `kit-scout` uses a small model, the others use yours |
 
 In Codex:
@@ -189,7 +191,7 @@ Sometimes a skipped test is the right choice. Say why, on the same line:
 @pytest.mark.skip  # kit-allow: the payment sandbox is down
 ```
 
-The exception goes through, and the review and the CI job both show it to a human.
+The exception goes through, and the review and the CI job (in team mode) both show it to a human.
 
 In Go, it goes after the marker:
 
@@ -206,10 +208,11 @@ codex plugin marketplace upgrade mck && codex plugin add kit@mck
 
 ## Limits
 
+- Without team mode, there is no CI job: the local checks are all you have.
 - Local checks are a net, not a wall. The one on shell commands only reads the command: a script that writes a protected file without naming it goes through.
 - A PR can change the CI job itself. The job points it out, but only a human review can stop it.
 - An agent can write `kit-allow` on its own. That is why every exception is shown to a human.
-- The CI job is copied into your project. Copy it again when it changes here.
+- In team mode, the CI job is copied into your project. Copy it again when it changes here.
 - Windows is not tested ([#37](https://github.com/madaagain/mck/issues/37)).
 
 Known problems are in the [open issues](https://github.com/madaagain/mck/issues?q=is%3Aissue+is%3Aopen+label%3Abug).

@@ -10,7 +10,7 @@ export KIT_HOOKS
 # Files that define how the work is checked: changing one could make a
 # failing check pass. Applied in every project; kit.env can replace it
 # (PROTECTED_DEFAULT) or add to it (PROTECTED_PATHS).
-KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|\.codex/(config\.toml|hooks\.json)|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|\.?mypy\.ini|pyrightconfig\.json|\.flake8|\.?pylintrc(\.toml)?|\.golangci\.(ya?ml|toml|json)|staticcheck\.conf|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
+KIT_PROTECTED_DEFAULT='(^|/)(CLAUDE(\.local)?\.md|AGENTS\.md|\.claude/settings(\.local)?\.json|\.claude/kit\.env|\.codex/(config\.toml|hooks\.json)|eslint\.config\.[cm]?[jt]s|\.eslintrc[^/]*|\.eslintignore|biome\.jsonc?|\.prettierrc[^/]*|tsconfig[^/]*\.json|(vitest|jest|playwright)\.config\.[cm]?[jt]s|jest\.setup\.[cm]?[jt]s|\.?pytest\.(ini|toml)|tox\.ini|setup\.cfg|\.coveragerc|ruff\.toml|\.ruff\.toml|\.?mypy\.ini|pyrightconfig\.json|\.flake8|\.?pylintrc(\.toml)?|\.golangci\.(ya?ml|toml|json)|staticcheck\.conf|\.gitleaks\.toml|\.gitleaksignore|\.github/workflows/[^/]+|\.github/CODEOWNERS|\.github/kit/[^/]+)$'
 
 kit_load() {
   KIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
