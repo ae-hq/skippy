@@ -18,7 +18,11 @@ The kit does nothing in a project without `.claude/kit.env`. It can be set up in
 
 **In Codex**, the sandbox makes `.codex/` read-only. For step 6, ask to run the command outside the sandbox. If that is refused, give the user the exact commands to run themselves.
 
-0. **Choose the mode.** If `git ls-files --error-unmatch .claude/kit.env` succeeds, the team already uses the kit: keep team mode. Otherwise ask once: "Is the kit for you only (nothing to commit, recommended to start), or for the whole team (files to commit and a CI job)?" Without a clear answer, choose local.
+0. **Choose the mode.** If `git ls-files --error-unmatch .claude/kit.env` succeeds, the team already uses the kit: keep team mode. Otherwise ask once, before anything else, with your tool's question prompt if it has one (`AskUserQuestion` in Claude Code), or in plain text, and wait for the answer. Never answer for the user. Two choices:
+   - **For me only (local)**, recommended to start: nothing to commit, the team sees no change;
+   - **Shared with the team**: files to commit, and a CI job that checks every PR.
+
+   Without a clear answer, choose local.
 
 1. **Detect the stack.** Read `package.json` and the lockfile (npm, pnpm, yarn, bun), `pyproject.toml` (uv, poetry, pip), `go.mod`, `Cargo.toml`, `pubspec.yaml`. Note the scripts that already exist. Do not install any dependency without agreement.
 

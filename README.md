@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;
+  <a href="#install-with-an-ai-agent">Install with an agent</a> &nbsp;
   <a href="#what-it-catches">What it catches</a> &nbsp;
   <a href="#does-it-help">Results</a> &nbsp;
   <a href="#configuration">Configuration</a> &nbsp;
@@ -50,6 +51,23 @@ codex plugin add kit@skippy
 By default, the kit is for you only: git ignores its files on your machine, so there is nothing to commit and your team sees no change. When your team wants it too, run `/kit:init` again and choose team mode: the files are committed and a CI job checks every PR.
 
 **3. Work as usual.** Before you open a PR, run `/kit:review` (`$kit:review` in Codex).
+
+### Install with an AI agent
+
+Paste this to your agent, in the project:
+
+```text
+Install Skippy, following https://github.com/madaagain/skippy#install-with-an-ai-agent
+```
+
+**For the agent:**
+
+1. Check that `git` and one of `jq`, `python3` or `node` are there. Install nothing else without asking.
+2. Run the two install commands of your tool, from step 1 above. Skip them if `claude plugin list` (or `codex plugin list`) already shows `kit@skippy`.
+3. Stop: the plugin does not load in the current session. Tell the user what to type:
+   - Claude Code: `/reload-plugins`, then `/kit:init`;
+   - Codex: restart Codex, trust the hooks with `/hooks`, then `$kit:init`.
+4. Do not write `.claude/kit.env` yourself. `kit:init` writes it, and first asks the user whether the kit is for them only or shared with the team.
 
 ## What it catches
 
