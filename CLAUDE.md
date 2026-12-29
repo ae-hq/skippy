@@ -6,7 +6,8 @@ A small plugin of guardrails for AI coding agents: checks at the end of a task, 
 
 - **Stay small.** This is not a big kit like ECC. An addition that brings nothing measurable is removed.
 - **Save tokens without losing quality.** Each subagent runs on the right model at the right effort.
-- **Hooks are a net, CI is the barrier.** A session can get around a hook; CI and a human reviewer have the last word.
+- **Local first.** By default the kit is for one developer and changes nothing that git tracks. A team opts in to commit it and add the CI job.
+- **Hooks are a net, CI is the barrier.** A session can get around a hook; in team mode, CI and a human reviewer have the last word.
 - **Opt-in.** Every hook does nothing in a project without `.claude/kit.env`.
 - **Do not rebuild what the tools already ship**, such as the built-in code review.
 - **Write for a beginner.** Plain words, clear error messages that say what to do next.

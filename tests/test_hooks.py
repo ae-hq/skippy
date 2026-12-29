@@ -254,6 +254,31 @@ def test_inherit_does_not_choose_a_model(project: Path) -> None:
     assert code == 2
 
 
+@pytest.mark.parametrize("name", ["CLAUDE.local.md", "api/CLAUDE.local.md", ".claude/settings.local.json"])
+def test_local_instructions_and_settings_are_protected(project: Path, name: str) -> None:
+    edit = {"tool_input": {"file_path": str(project / name)}}
+    assert run_hook("guard.sh", project, edit)[0] == 2
+
+
+def test_local_mode_works_without_committing_kit_env(tmp_path: Path) -> None:
+    """In local mode, kit.env is hidden in .git/info/exclude and never committed."""
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    (tmp_path / "app.py").write_text("x = 1\n")
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], [*identity, "commit", "-qm", "x"]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+    (tmp_path / ".git/info/exclude").write_text(".claude/kit.env\nCLAUDE.local.md\n")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude/kit.env").write_text("KIT_BASE=main\nTYPECHECK_CMD='echo ran; false'\n")
+    (tmp_path / "CLAUDE.local.md").write_text("kit lines\n")
+    status = subprocess.run(["git", "status", "--short"], cwd=tmp_path, capture_output=True, text=True, check=True)
+    assert status.stdout == ""
+    # Nothing changed: the checks stay quiet. A changed code file: they run.
+    assert run_hook("check.sh", tmp_path, {}) == (0, "")
+    (tmp_path / "app.py").write_text("x = 2\n")
+    code, error = run_hook("check.sh", tmp_path, {})
+    assert code == 2 and "Typecheck failed" in error
+
+
 @pytest.mark.parametrize("hook", ["guard-agent.sh", "guard.sh", "guard-bash.sh", "check.sh"])
 def test_does_nothing_without_kit_env(project: Path, hook: str) -> None:
     (project / ".claude/kit.env").unlink()
