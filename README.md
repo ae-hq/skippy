@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="https://github.com/madaagain/skippy/actions/workflows/ci.yml"><img src="https://github.com/madaagain/skippy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A4DA3.svg" alt="License: MIT"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-0A4DA3.svg" alt="PRs welcome"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F5C518.svg?labelColor=0C2B2B" alt="License: MIT"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-F5C518.svg?labelColor=0C2B2B" alt="PRs welcome"></a>
 </p>
 
 <p align="center">
@@ -16,9 +16,9 @@
   <a href="#contributing">Contributing</a>
 </p>
 
-An AI agent can say "done" while the tests fail. It can skip a test to make it pass, or loosen a lint rule that gets in its way. You find out later, or never.
+**Hi! I'm Skippy.** Your AI agent just said "done". Did it run the tests? Did it skip one to make it pass, or loosen a lint rule that got in its way? You find out later, or never.
 
-**Skippy** checks the work when the agent says it is done, and sends it back if something is wrong. It works in **Claude Code** and **Codex**, with **TypeScript, JavaScript, Python and Go**. It is free, small, and does nothing in a project until you turn it on there.
+I check the work when your agent says it is done, and I send it back if something is wrong. I work in **Claude Code** and **Codex**, with **TypeScript, JavaScript, Python and Go**. I'm free, small, and I do nothing in a project until you switch me on there.
 
 <p align="center">
   <img src="assets/demo.svg" width="640" alt="The agent says: Done. The invoice total is fixed. Skippy answers: Related tests failed, assert total(1, 2) == 3, got -1. The agent says: I wrote a minus instead of a plus. Fixed. Done. All checks pass.">
@@ -52,6 +52,8 @@ By default, the kit is for you only: git ignores its files on your machine, so t
 **3. Work as usual.** Before you open a PR, run `/kit:review` (`$kit:review` in Codex).
 
 ## What it catches
+
+> "Done", it said. With two skipped tests. Cute.
 
 | When | What the kit does |
 |---|---|
@@ -114,6 +116,8 @@ These go through without naming one:
 </details>
 
 ## Does it help?
+
+> I don't make your agent smarter. I make it clean up.
 
 We gave three real bugs from open source projects ([humanize](https://github.com/python-humanize/humanize), [hono](https://github.com/honojs/hono), [chi](https://github.com/go-chi/chi)) to Claude Code, with and without the kit: 60 sessions, with Sonnet and Haiku.
 
@@ -207,6 +211,8 @@ codex plugin marketplace upgrade skippy && codex plugin add kit@skippy
 ```
 
 ## Limits
+
+> Nobody is perfect. Not even me.
 
 - Without team mode, there is no CI job: the local checks are all you have.
 - Local checks are a net, not a wall. The one on shell commands only reads the command: a script that writes a protected file without naming it goes through.
