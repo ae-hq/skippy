@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "mck",
+  "name": "skippy",
   "description": "Guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR.",
   "owner": {
     "name": "Mada"

@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="MCK. Your AI agent says it is done. MCK checks.">
+  <img src="assets/banner.svg" width="100%" alt="Skippy. Your AI agent says it is done. Skippy checks.">
 </p>
 
 <p align="center">
-  <a href="https://github.com/madaagain/mck/actions/workflows/ci.yml"><img src="https://github.com/madaagain/mck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/madaagain/skippy/actions/workflows/ci.yml"><img src="https://github.com/madaagain/skippy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A4DA3.svg" alt="License: MIT"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-0A4DA3.svg" alt="PRs welcome"></a>
 </p>
@@ -18,10 +18,10 @@
 
 An AI agent can say "done" while the tests fail. It can skip a test to make it pass, or loosen a lint rule that gets in its way. You find out later, or never.
 
-**MCK (Mada Coding Kit)** checks the work when the agent says it is done, and sends it back if something is wrong. It works in **Claude Code** and **Codex**, with **TypeScript, JavaScript, Python and Go**. It is free, small, and does nothing in a project until you turn it on there.
+**Skippy** checks the work when the agent says it is done, and sends it back if something is wrong. It works in **Claude Code** and **Codex**, with **TypeScript, JavaScript, Python and Go**. It is free, small, and does nothing in a project until you turn it on there.
 
 <p align="center">
-  <img src="assets/demo.svg" width="640" alt="The agent says: Done. The invoice total is fixed. MCK answers: Related tests failed, assert total(1, 2) == 3, got -1. The agent says: I wrote a minus instead of a plus. Fixed. Done. All checks pass.">
+  <img src="assets/demo.svg" width="640" alt="The agent says: Done. The invoice total is fixed. Skippy answers: Related tests failed, assert total(1, 2) == 3, got -1. The agent says: I wrote a minus instead of a plus. Fixed. Done. All checks pass.">
 </p>
 <p align="center"><sub>An example, shortened. When all checks pass, the kit says nothing and lets the agent finish.</sub></p>
 
@@ -34,15 +34,15 @@ You need macOS or Linux, `bash`, `git`, and one of `jq`, `python3` or `node`.
 In Claude Code:
 
 ```bash
-claude plugin marketplace add madaagain/mck
-claude plugin install kit@mck
+claude plugin marketplace add madaagain/skippy
+claude plugin install kit@skippy
 ```
 
 In Codex, then open it and trust the hooks with `/hooks`:
 
 ```bash
-codex plugin marketplace add madaagain/mck
-codex plugin add kit@mck
+codex plugin marketplace add madaagain/skippy
+codex plugin add kit@skippy
 ```
 
 **2. Turn it on in your project.** Open your tool in the project and run `/kit:init` (`$kit:init` in Codex). It finds your stack, asks which parts of the code are sensitive, and writes `.claude/kit.env`.
@@ -202,8 +202,8 @@ t.Skip("needs a printer") // kit-allow: no printer in CI
 ### Update
 
 ```bash
-claude plugin marketplace update mck && claude plugin update kit@mck
-codex plugin marketplace upgrade mck && codex plugin add kit@mck
+claude plugin marketplace update skippy && claude plugin update kit@skippy
+codex plugin marketplace upgrade skippy && codex plugin add kit@skippy
 ```
 
 ## Limits
@@ -213,15 +213,15 @@ codex plugin marketplace upgrade mck && codex plugin add kit@mck
 - A PR can change the CI job itself. The job points it out, but only a human review can stop it.
 - An agent can write `kit-allow` on its own. That is why every exception is shown to a human.
 - In team mode, the CI job is copied into your project. Copy it again when it changes here.
-- Windows is not tested ([#37](https://github.com/madaagain/mck/issues/37)).
+- Windows is not tested ([#37](https://github.com/madaagain/skippy/issues/37)).
 
-Known problems are in the [open issues](https://github.com/madaagain/mck/issues?q=is%3Aissue+is%3Aopen+label%3Abug).
+Known problems are in the [open issues](https://github.com/madaagain/skippy/issues?q=is%3Aissue+is%3Aopen+label%3Abug).
 
 ## Contributing
 
 Help is welcome, and you do not need to be an expert.
 
-1. **Pick an issue**, for example a [`good first issue`](https://github.com/madaagain/mck/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or [open one](https://github.com/madaagain/mck/issues/new/choose). Every change starts with an issue.
+1. **Pick an issue**, for example a [`good first issue`](https://github.com/madaagain/skippy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or [open one](https://github.com/madaagain/skippy/issues/new/choose). Every change starts with an issue.
 2. **Say that you take it** in a comment.
 3. **Follow [CONTRIBUTING.md](CONTRIBUTING.md)**: how to set up, test your change, and add a language.
 
