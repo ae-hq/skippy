@@ -1,4 +1,4 @@
-# MCK (Mada Coding Kit)
+# Skippy
 
 A small plugin of guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR, and the right model for each subagent. It will be open sourced for beginner developers.
 

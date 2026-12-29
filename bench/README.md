@@ -22,7 +22,7 @@ What we read in it:
 - **The work is clean every time.** Without the kit, about one session in four leaves an error of lint, types or format.
 - **It costs a little more.** It does not save tokens here.
 - Most of the gain comes before the agent stops: with the kit, all 30 sessions ran the lint or the types themselves, against 25 without. The end-of-task hook sent the agent back 5 times, each time for a `noqa` without a reason.
-- In 2 of these 5 cases, a reported line had only moved. This is a false alarm to fix: [#33](https://github.com/madaagain/mck/issues/33).
+- In 2 of these 5 cases, a reported line had only moved. This is a false alarm to fix: [#33](https://github.com/madaagain/skippy/issues/33).
 
 By task, with medians:
 
@@ -66,7 +66,7 @@ Each task is a real fix from an open source project. The session starts from the
 
 - Three tasks and five sessions per case: enough to see a large effect, not a small one. 28 against 28 does not prove that there is no difference.
 - "Clean" and "no check disabled" are what the kit asks for. It is normal that it does well there.
-- These tasks are short, and none needed another agent. The agents, `kit:review`, `kit:orchestrate` and the CI job are **not** measured: see [#40](https://github.com/madaagain/mck/issues/40).
+- These tasks are short, and none needed another agent. The agents, `kit:review`, `kit:orchestrate` and the CI job are **not** measured: see [#40](https://github.com/madaagain/skippy/issues/40).
 - Not measured in Codex.
 - Up to five sessions ran at the same time, so the times are only good for comparing.
 - Three of the four failures are sessions that renamed an internal function which the maintainers' tests call.

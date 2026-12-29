@@ -6,13 +6,13 @@ Thank you for helping. You do not need to be an expert: the kit is a few short b
 
 Every change starts with an issue, even a small one. It avoids work that would not be merged.
 
-1. Look at the [open issues](https://github.com/madaagain/mck/issues). Those marked [`good first issue`](https://github.com/madaagain/mck/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are a good start.
-2. If yours is not there, [open it](https://github.com/madaagain/mck/issues/new/choose).
+1. Look at the [open issues](https://github.com/madaagain/skippy/issues). Those marked [`good first issue`](https://github.com/madaagain/skippy/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are a good start.
+2. If yours is not there, [open it](https://github.com/madaagain/skippy/issues/new/choose).
 3. Say in a comment that you are taking it, and how you plan to do it. Wait for an answer before a big change.
 
 Only a typo can go straight to a pull request.
 
-**You found a security problem?** Do not open an issue. Use "Report a vulnerability" in the [Security tab](https://github.com/madaagain/mck/security).
+**You found a security problem?** Do not open an issue. Use "Report a vulnerability" in the [Security tab](https://github.com/madaagain/skippy/security).
 
 ## What gets accepted
 
@@ -29,7 +29,7 @@ The kit stays small on purpose.
 You need `bash`, `git`, [`shellcheck`](https://www.shellcheck.net) and [`pipx`](https://pipx.pypa.io). Go is optional: one test uses it, and is skipped without it.
 
 ```bash
-git clone https://github.com/<you>/mck && cd mck
+git clone https://github.com/<you>/skippy && cd skippy
 git switch -c fix/short-name
 ```
 
@@ -45,20 +45,20 @@ pipx run pytest==9.0.2 -q tests
 In Claude Code, load your copy for one session, from any project that has a `.claude/kit.env`:
 
 ```bash
-claude --plugin-dir /path/to/mck/plugins/kit
+claude --plugin-dir /path/to/skippy/plugins/kit
 ```
 
 In Codex, install your copy, and again after each change:
 
 ```bash
-codex plugin marketplace add /path/to/mck
-codex plugin add kit@mck
+codex plugin marketplace add /path/to/skippy
+codex plugin add kit@skippy
 ```
 
 You can also run a hook by hand. It reads JSON, and exit code 2 means "refused":
 
 ```bash
-echo '{"tool_input":{"file_path":"'"$PWD"'/CLAUDE.md"}}' | bash /path/to/mck/plugins/kit/hooks/guard.sh; echo $?
+echo '{"tool_input":{"file_path":"'"$PWD"'/CLAUDE.md"}}' | bash /path/to/skippy/plugins/kit/hooks/guard.sh; echo $?
 ```
 
 ## Where things are
@@ -88,7 +88,7 @@ echo '{"tool_input":{"file_path":"'"$PWD"'/CLAUDE.md"}}' | bash /path/to/mck/plu
 5. `tests/test_hooks.py`: add the lines that must be reported, and ordinary lines that must not.
 6. Run the hooks on a real project in that language, and say in the pull request what you saw.
 
-[#28](https://github.com/madaagain/mck/pull/28) did this for Python and Go.
+[#28](https://github.com/madaagain/skippy/pull/28) did this for Python and Go.
 
 ## Open the pull request
 
