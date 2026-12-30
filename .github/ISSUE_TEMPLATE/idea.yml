@@ -1,5 +1,5 @@
 name: An idea
-description: A new check, a language, a change in how the kit works
+description: A change in how the kit works
 labels: [enhancement]
 body:
   - type: textarea

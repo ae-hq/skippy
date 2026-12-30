@@ -1,7 +1,7 @@
 {
   "name": "kit",
-  "version": "1.2.0",
-  "description": "Guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR. Does nothing in a project without .claude/kit.env.",
+  "version": "2.0.0",
+  "description": "One command, /kit:task: code, check, have fresh agents attack the result, fix, and start again. Only Markdown, nothing to configure.",
   "author": {
     "name": "Mada"
   },

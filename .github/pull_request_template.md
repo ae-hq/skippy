@@ -10,5 +10,5 @@ Closes #
 
 ## Not tested
 
-- [ ] `shellcheck` and the tests pass
-- [ ] A fix comes with a test that fails without it
+- [ ] The tests pass
+- [ ] I ran `/kit:task` on a real change with my version

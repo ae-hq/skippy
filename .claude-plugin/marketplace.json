@@ -1,14 +1,14 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "skippy",
-  "description": "Guardrails for AI coding agents: checks at the end of a task, protected files, review before a PR.",
+  "description": "Your AI agent says it is done. Skippy checks.",
   "owner": {
     "name": "Mada"
   },
   "plugins": [
     {
       "name": "kit",
-      "description": "Hooks (end-of-task checks, guards), scout, coder, expert, breaker and invariants agents, init, review and orchestrate skills.",
+      "description": "One command, /kit:task, and five agents: coder, reviewer, invariants, breaker and expert. Only Markdown.",
       "source": "./plugins/kit",
       "category": "development"
     }
