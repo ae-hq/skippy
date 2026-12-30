@@ -1,12 +1,13 @@
 # Skippy
 
-A small kit for AI coding agents: one command, `/kit:task`, that codes, checks, has fresh agents attack the result, fixes, and starts again. It is open source, for beginner developers.
+A small kit for AI coding agents: `/kit:task` leads a small team that codes and reviews every change, and `/kit:review` has fresh agents attack it before a PR. It is open source, for professional developers and for people who build with AI without knowing how to code.
 
 ## Principles
 
 - **Only Markdown.** No hook, no script, no setup, no file added to the user's project. Version 1 had all of them, and was too hard to use.
 - **It works right after the install**, in a project that knows nothing about it.
-- **The one who writes is not the one who judges.** Usually 3 agents at once, 6 at most, 3 rounds at most.
+- **The one who writes is not the one who judges.** Usually 2 or 3 agents, 6 at once at most, 3 rounds at most.
+- **Quality before cost.** Technical debt costs more later than an agent now.
 - **Stay small.** An addition that brings nothing you can show is removed.
 - **The right model for each agent**, at the right effort.
 - **It is a method, not a lock.** CI and a human reviewer have the last word.
@@ -34,6 +35,6 @@ A small kit for AI coding agents: one command, `/kit:task`, that codes, checks, 
 
 ## Before calling it done
 
-- Run `/kit:task` for real, in both tools, on a real bug, and check which agents ran and on which model.
+- Run `/kit:task` and `/kit:review` for real, in both tools, on a real bug, and check which agents ran and on which model.
 - Ask the owner for a budget before a series of measurements. Never make up a number.
 - Say what was not tested.

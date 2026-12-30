@@ -10,7 +10,7 @@
 
 **Hi! I'm Skippy.** An AI agent that checks its own work always finds it great. So I send other agents to attack it, and it starts again until nothing real is left.
 
-I am one command and five agents, for **Claude Code** and **Codex**. Only Markdown: no script, no setup, no file added to your project.
+I am two commands and five agents, for **Claude Code** and **Codex**. Only Markdown: no script, no setup, no file added to your project.
 
 ## Install
 
@@ -28,29 +28,41 @@ codex plugin marketplace add madaagain/skippy
 codex plugin add kit@skippy
 ```
 
-Then open a new session. That's all.
+Then open a new session: the ones already open may not see me.
+
+**Make sure I am always used.** An agent can forget that I am here. Add these lines to your own instructions, `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex:
+
+```text
+For any feature, bug fix or refactoring, use the `kit:task` skill.
+Before opening a pull request, merging or putting code online, use the `kit:review` skill.
+```
+
+Is an AI agent installing me for you? It should offer to add them.
 
 ## Use
 
+Ask for what you want, as usual. To be sure that I am used, type the command:
+
 ```text
 /kit:task the invoice total is wrong when there is a discount
+/kit:review
 ```
 
-Already have changes on your branch? Run `/kit:task` alone: it checks them.
-
-In Codex, write `$kit:task` instead of `/kit:task`.
+In Codex, write `$kit:task` and `$kit:review`.
 
 ## What happens
 
-1. **Frame.** The goal, and how we will know that it is done.
-2. **Code.** One agent, or 2 or 3 when the pieces are separate.
-3. **Check.** Your project's own typecheck, lint and tests.
-4. **Attack.** Three fresh agents, at the same time, on code they did not write.
-5. **Fix, and go back to 3.** One agent checks the fix. 3 rounds at most. If something is left, it tells you.
+| | `/kit:task` | `/kit:review` |
+|---|---|---|
+| **When** | every feature and every bug | before a pull request, or before going online |
+| **Who** | your agent leads, `coder` writes, `reviewer` reads | `reviewer`, `invariants` and `breaker`, at the same time |
+| **Why** | code that works, not judged by the one who wrote it | find the bugs and the security holes before your users do |
+
+Both run your project's own typecheck, lint and tests, fix what is real, and start again: 3 rounds at most. If something is left, they tell you.
 
 | Agent | What it does | Model in Claude Code |
 |---|---|---|
-| `coder` | codes one clear piece of the work | sonnet |
+| `coder` | codes one clear piece of the work | opus |
 | `reviewer` | looks for bugs | opus |
 | `invariants` | checks your project's rules, and security | opus |
 | `breaker` | writes tests that try to break the code | opus |
@@ -62,7 +74,7 @@ You can also call one alone: "run `kit:breaker` on my branch".
 
 ## Good to know
 
-- **It costs more than a simple prompt**, since several agents read your code. In one of our tests, checking a 15-line change took 2 minutes and $0.55. Keep it for work that matters, not for a typo.
+- **It costs more than a simple prompt**, since several agents read your code. In one of our tests, the three agents of the review took 2 minutes and $0.55 on a 15-line change. A bug found by your users costs more.
 - **It is a method, not a lock.** An agent can skip a step. Keep your CI, and read the code before you merge.
 - In Codex, the agents use the model of your session.
 - Windows is not tested.

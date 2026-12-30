@@ -11,4 +11,4 @@ Closes #
 ## Not tested
 
 - [ ] The tests pass
-- [ ] I ran `/kit:task` on a real change with my version
+- [ ] I ran `/kit:task` or `/kit:review` on a real change with my version

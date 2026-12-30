@@ -19,7 +19,8 @@ Every change starts with an [issue](https://github.com/madaagain/skippy/issues),
 
 | Path | What it is |
 |---|---|
-| `plugins/kit/skills/task/SKILL.md` | the command, `/kit:task` |
+| `plugins/kit/skills/task/SKILL.md` | `/kit:task`, for every day |
+| `plugins/kit/skills/review/SKILL.md` | `/kit:review`, before a pull request |
 | `plugins/kit/agents/` | the agents, for both tools |
 | `tests/` | checks that the files can be read by the tools |
 
@@ -38,7 +39,7 @@ codex plugin marketplace add /path/to/skippy
 codex plugin add kit@skippy
 ```
 
-Run `/kit:task` on a real change, then the tests, with [`uv`](https://docs.astral.sh/uv/):
+Run the command you changed on a real change, then the tests, with [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
 uvx --with pyyaml pytest -q tests
