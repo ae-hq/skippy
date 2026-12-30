@@ -1,12 +1,12 @@
 name: Something does not work
-description: A hook that blocks for no reason, misses something, or fails
+description: The command stops, skips a step, or gives a wrong result
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: Copy the message of the hook if there is one.
+      description: Copy the message if there is one.
     validations:
       required: true
   - type: textarea
@@ -20,7 +20,7 @@ body:
     id: tool
     attributes:
       label: Tool
-      options: [Claude Code, Codex, CI job]
+      options: [Claude Code, Codex]
     validations:
       required: true
   - type: input
@@ -28,10 +28,4 @@ body:
     attributes:
       label: Versions
       description: The kit, the tool and your system.
-      placeholder: kit 1.2.0, Claude Code 2.1.358, macOS 26
-  - type: textarea
-    id: env
-    attributes:
-      label: Your .claude/kit.env
-      description: Remove anything private.
-      render: bash
+      placeholder: kit 2.0.0, Claude Code 2.1.358, macOS 26

@@ -14,10 +14,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: shellcheck -S error -s bash plugins/kit/hooks/*.sh plugins/kit/ci/*.sh
-      - run: pipx run pytest==9.0.2 -q tests
+      - run: python3 -m venv .venv && .venv/bin/pip install -q pytest==9.0.2 pyyaml==6.0.3 && .venv/bin/pytest -q tests
 
-  # Same step as plugins/kit/ci/kit-ci.yml: this repo checks itself too.
   secrets:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
