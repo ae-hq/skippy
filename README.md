@@ -33,9 +33,11 @@ Then open a new session: the ones already open may not see me.
 **Make sure I am always used.** An agent can forget that I am here. Add these lines to your own instructions, `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex:
 
 ```text
-For any feature, bug fix or refactoring, use the `kit:task` skill.
+For any feature, bug fix or refactoring, use the `kit:task` skill. Write and run tests for what you change.
 Before opening a pull request, merging or putting code online, use the `kit:review` skill.
 ```
+
+The sentence about tests matters in Codex, which is told not to write any unless you ask.
 
 Is an AI agent installing me for you? It should offer to add them.
 
@@ -62,11 +64,13 @@ Both run your project's own typecheck, lint and tests, fix what is real, and sta
 
 | Agent | What it does | Model in Claude Code |
 |---|---|---|
-| `coder` | codes one clear piece of the work | opus |
-| `reviewer` | looks for bugs | opus |
+| `coder` | writes one clear piece of the work, easy to change later | opus |
+| `reviewer` | looks for bugs, and code that will be hard to change | opus |
 | `invariants` | checks your project's rules, and security | opus |
 | `breaker` | writes tests that try to break the code | opus |
 | `expert` | is called when a problem resists | opus |
+
+**Clean code from the start.** On a new project, I decide a simple structure before the first feature. On yours, I follow the one you have.
 
 You can also call one alone: "run `kit:breaker` on my branch".
 

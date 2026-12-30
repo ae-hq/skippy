@@ -10,6 +10,8 @@ The one who writes the code is not the one who judges it. You lead: you frame, s
 
 Quality comes before cost: a bug or a messy codebase costs more later.
 
+**Tests are part of the work.** People install this kit to have their code tested: write and run tests for what changes, without waiting to be asked. Say it in the briefs too. Only a refusal from the user or the project changes that.
+
 **Are you yourself an agent, launched with a brief?** Then ignore this file: do your brief, and launch no one.
 
 **No task given?** Use the kit's `review` skill on the changes already on the branch.
@@ -23,6 +25,10 @@ Read the code involved and the project's instructions. Then say, in a few lines:
 - **done when**: a check that can fail, such as a test, a command, or something visible in the app.
 
 Ask a question only if two readings of the request lead to different results. Ask it about what the app must do, in plain words: the user may not be a programmer. The technical choices are yours: make them, and say why in the report.
+
+**New project, or almost empty?** Decide its structure before the first feature, and write it in a few lines: the folders, what goes in each, and how to run and test the app. Choose common tools and the simplest structure that keeps apart the display, the business rules and the access to data. One `coder` sets it up before the features, with one test that passes: its brief lists these files, the test file included, and what goes in each. Put these lines in the project's README, so that the next session follows them.
+
+**Existing project?** Follow its architecture, even if you would have chosen another one. If it gets in the way, say so in the report: changing it is another task, for the user to decide.
 
 Note the **base**: the commit the work is compared to, usually `HEAD`. Changes the user had not committed are theirs: do not undo them.
 
@@ -38,6 +44,7 @@ Give the code to `coder` agents:
 
 Read the diff. Then find the project's own commands (its instructions, scripts, CI) and run the typecheck, the lint and the tests related to the change. Read the output.
 
+- New behavior without a test is not finished: send it back to the `coder`.
 - If the project says that something must not run here, do not run it.
 - Never make a check pass by weakening it: no skipped test, no ignore comment, no looser setting.
 - A check that cannot run, or that already failed before you (missing tool, not enough memory, old error), is not a bug in your change. Go on, and say in the report that it was not checked.
@@ -54,7 +61,7 @@ Give them the goal, the base commit and the list of changed files, with the new 
 
 A report is a claim, not a proof: open each `file:line` and check it yourself.
 
-- Give the real problems to a `coder`, with the smallest change that works. Fix one or two obvious lines yourself. Ignore style, and cases that nobody will meet.
+- Give the real problems to a `coder`, with the smallest change that works. Fix one or two obvious lines yourself. Fix the code that will be hard to change too, when it is part of this change. Ignore taste, and cases that nobody will meet.
 - Do not fix a problem outside the goal, or one that needs a decision from the user: put it in the report.
 
 Then go back to step 3. A fix of one or two obvious lines needs the checks, not a new review.

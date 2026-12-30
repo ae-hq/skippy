@@ -30,7 +30,7 @@ Launch these three agents in the same message, so that they work at the same tim
 
 | Agent | Looks for |
 |---|---|
-| `reviewer` | bugs |
+| `reviewer` | bugs, and code that will be hard to change |
 | `invariants` | broken rules and security problems |
 | `breaker` | cases that make the code fail, by writing tests |
 
@@ -40,7 +40,7 @@ Give each one the goal, the base commit, the list of changed files (with the new
 
 A report is a claim, not a proof: open each `file:line` and check it yourself.
 
-- Fix what is wrong, unsafe or against a rule, with the smallest change that works. A fix of more than a few lines goes to a `coder`. Ignore style, and cases that nobody will meet.
+- Fix what is wrong, unsafe or against a rule, with the smallest change that works. A fix of more than a few lines goes to a `coder`. Fix the code that will be hard to change too, when this change added it. Ignore taste, and cases that nobody will meet.
 - Do not fix a problem outside the goal of the change, or one that needs a decision from the user: put it in the report.
 - For each failing test of `breaker`, fix the code, or delete the test if the case cannot happen.
 - Keep only the tests that protect the goal, in the project's usual test files. Leave no failing test behind: a problem you do not fix is described in the report, not left as a red test.
