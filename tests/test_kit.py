@@ -36,14 +36,25 @@ def test_skill(path):
     assert set(h) <= SKILL_FIELDS
     assert h["name"] == path.parent.name
     assert len(h["description"]) <= 1024
+    # Tools cut long descriptions: when to use the skill must come first.
+    assert h["description"].startswith("Use it EVERY time")
 
 
-def test_the_command_and_the_readme_name_every_agent():
+def test_the_commands_and_the_readme_name_every_agent():
     names = {p.stem for p in AGENTS}
-    used = (KIT / "skills/task/SKILL.md").read_text()
-    assert set(re.findall(r"kit:(\w+)", used)) == names
+    used = {n for p in SKILLS for n in re.findall(r"kit:(\w+)", p.read_text())}
+    assert used == names
     readme = (ROOT / "README.md").read_text()
     assert all(f"`{name}`" in readme for name in names)
+    assert all(f"/kit:{p.parent.name}" in readme for p in SKILLS)
+
+
+def test_the_lines_to_add_name_every_command():
+    """Codex may show the agent only the name of a skill: these lines say when to use it."""
+    readme = (ROOT / "README.md").read_text()
+    lines = re.search(r"Do not skip this step.*?```text\n(.*?)```", readme, re.S)[1]
+    assert all(f"`kit:{p.parent.name}`" in lines for p in SKILLS)
+    assert all(line.strip().startswith(("For any ", "Before ")) for line in lines.strip().splitlines())
 
 
 def test_agents_that_only_read_cannot_edit():

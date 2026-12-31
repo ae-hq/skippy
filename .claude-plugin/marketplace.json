@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "kit",
-      "description": "One command, /kit:task, and five agents: coder, reviewer, invariants, breaker and expert. Only Markdown.",
+      "description": "Two commands, /kit:task and /kit:review, and five agents: coder, reviewer, invariants, breaker and expert. Only Markdown.",
       "source": "./plugins/kit",
       "category": "development"
     }

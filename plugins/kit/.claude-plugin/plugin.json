@@ -1,7 +1,7 @@
 {
   "name": "kit",
-  "version": "2.0.0",
-  "description": "One command, /kit:task: code, check, have fresh agents attack the result, fix, and start again. Only Markdown, nothing to configure.",
+  "version": "2.1.0",
+  "description": "/kit:task codes every change with a small team, /kit:review has fresh agents attack it before a PR. Only Markdown.",
   "author": {
     "name": "Mada"
   },
