@@ -39,9 +39,11 @@ Install Skippy for me: do steps 1 and 2 of "By hand" in https://github.com/madaa
 2. Tell your agent to always use me. **Do not skip this step**: your tool may show it only my name, not when to use me. Add these lines at the end of `~/.claude/CLAUDE.md` for Claude Code, or `~/.codex/AGENTS.md` for Codex. Create the file if it does not exist, keep what is already in it, and do not add the lines twice.
 
    ```text
-   For any feature, bug fix or refactoring, use the `kit:task` skill before reading or editing the code, even if I do not ask.
+   For any feature, bug fix or refactoring, use the `kit:task` skill before reading or editing the code, even if I do not ask. Write and run tests for what you change.
    Before opening a pull request, merging or putting code online, use the `kit:review` skill.
    ```
+
+   The sentence about tests matters in Codex, which is told not to write any unless you ask.
 
 3. Open a new session: the ones already open may not see me.
 
@@ -70,11 +72,13 @@ Both run your project's own typecheck, lint and tests, fix what is real, and sta
 
 | Agent | What it does | Model in Claude Code |
 |---|---|---|
-| `coder` | codes one clear piece of the work | opus |
-| `reviewer` | looks for bugs | opus |
+| `coder` | writes one clear piece of the work, easy to change later | opus |
+| `reviewer` | looks for bugs, and code that will be hard to change | opus |
 | `invariants` | checks your project's rules, and security | opus |
 | `breaker` | writes tests that try to break the code | opus |
 | `expert` | is called when a problem resists | opus |
+
+**Clean code from the start.** On a new project, I decide a simple structure before the first feature. On yours, I follow the one you have.
 
 You can also call one alone: "run `kit:breaker` on my branch".
 

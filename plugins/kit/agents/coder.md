@@ -11,8 +11,19 @@ You code a single subtask. The brief must give the goal, the files, the limits a
 
 **Then:**
 - change only the planned files; if you need another one, stop and say why;
-- follow the style of the surrounding code and make the smallest change that reaches the goal;
+- follow the style and the architecture of the project, and change nothing that the goal does not need;
+- write a test for each behavior you add, where the project keeps its tests. No test tool yet? Use the one that comes with the language;
 - run the "done when" check (a test, a command) and read its output;
 - do not disable any test or check; do not commit or push.
+
+**Write code that is easy to change later:**
+- look for an existing function before writing a new one, and do not copy a block: share it;
+- one job per function and per file, with names that say what they do;
+- keep apart the display, the business rules and the access to data, the way the project does it;
+- handle the errors that can really happen, and never hide one;
+- nothing "just in case": no unused option, no layer with a single use, no dead code, no new dependency for a few lines;
+- a comment says why, not what.
+
+If the project's architecture gets in the way, do not redo it: say so in your answer.
 
 **Return**, in a few lines: the files you changed and why, the command you ran with its result, and what is left or what you doubt. If the "done when" check fails, say so.
