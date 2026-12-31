@@ -4,8 +4,8 @@ A small kit for AI coding agents: `/kit:task` leads a small team that codes and 
 
 ## Principles
 
-- **Only Markdown.** No hook, no script, no setup, no file added to the user's project. Version 1 had all of them, and was too hard to use.
-- **It works right after the install**, in a project that knows nothing about it.
+- **Only Markdown.** No hook, no script, no file added to the user's project. Version 1 had all of them, and was too hard to use. The only setup is two lines in the user's own instructions: without them, a tool may show the agent only the names of the skills.
+- **It works right after the install**, those two lines included, in a project that knows nothing about it.
 - **The one who writes is not the one who judges.** Usually 2 or 3 agents, 6 at once at most, 3 rounds at most.
 - **Quality before cost.** Technical debt costs more later than an agent now.
 - **Stay small.** An addition that brings nothing you can show is removed.

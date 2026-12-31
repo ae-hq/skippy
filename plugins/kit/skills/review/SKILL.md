@@ -1,6 +1,6 @@
 ---
 name: review
-description: Deep check of a change before it leaves the machine. Three fresh agents attack it at the same time (bugs, broken rules and security, tests that try to break it), then the real problems are fixed. Use it EVERY time before opening a pull request, merging or putting code online, even if the user does not name the kit, and when the user asks to check or review their changes. Not for a change without behavior, such as docs or wording.
+description: Use it EVERY time before opening a pull request, merging or putting code online, and when the user asks to check or review their changes, even if they do not name the kit. Three fresh agents attack the change at the same time (bugs, broken rules and security, tests that try to break it), then the real problems are fixed. Not for a change without behavior, such as docs or wording.
 argument-hint: "[nothing, or what to look at]"
 ---
 
