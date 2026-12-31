@@ -1,6 +1,6 @@
 ---
 name: task
-description: Builds a feature, a bug fix or a refactoring with a small team - you lead, agents write the code, and a fresh one reviews it. Use it EVERY time the user asks to build, add, change, fix or refactor code, BEFORE reading or editing the code, even if they do not name the kit and even if the change looks small or easy. Only a question, a typo or a change of wording does without it. To check changes that are already made, use the review skill of the kit.
+description: Use it EVERY time the user asks to build, add, change, fix or refactor code, BEFORE reading or editing the code, even if they do not name the kit and even if the change looks small or easy. You lead a small team - agents write the code, and a fresh one reviews it. Only a question, a typo or a change of wording does without it. To check changes that are already made, use the review skill of the kit.
 argument-hint: "[what to do]"
 ---
 

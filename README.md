@@ -10,36 +10,44 @@
 
 **Hi! I'm Skippy.** An AI agent that checks its own work always finds it great. So I send other agents to attack it, and it starts again until nothing real is left.
 
-I am two commands and five agents, for **Claude Code** and **Codex**. Only Markdown: no script, no setup, no file added to your project.
+I am two commands and five agents, for **Claude Code** and **Codex**. Only Markdown: no script, and no file added to your project.
 
 ## Install
 
-In Claude Code:
-
-```bash
-claude plugin marketplace add madaagain/skippy
-claude plugin install kit@skippy
-```
-
-In Codex:
-
-```bash
-codex plugin marketplace add madaagain/skippy
-codex plugin add kit@skippy
-```
-
-Then open a new session: the ones already open may not see me.
-
-**Make sure I am always used.** An agent can forget that I am here. Add these lines to your own instructions, `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex:
+**The easy way.** Paste this to your agent, in Claude Code or Codex, and say yes when it asks for permission:
 
 ```text
-For any feature, bug fix or refactoring, use the `kit:task` skill. Write and run tests for what you change.
-Before opening a pull request, merging or putting code online, use the `kit:review` skill.
+Install Skippy for me: do steps 1 and 2 of "By hand" in https://github.com/madaagain/skippy/blob/main/README.md, check that it is installed, then tell me what to do for step 3.
 ```
 
-The sentence about tests matters in Codex, which is told not to write any unless you ask.
+**By hand:**
 
-Is an AI agent installing me for you? It should offer to add them.
+1. Install me. In Claude Code:
+
+   ```bash
+   claude plugin marketplace add madaagain/skippy
+   claude plugin install kit@skippy
+   ```
+
+   In Codex:
+
+   ```bash
+   codex plugin marketplace add madaagain/skippy
+   codex plugin add kit@skippy
+   ```
+
+2. Tell your agent to always use me. **Do not skip this step**: your tool may show it only my name, not when to use me. Add these lines at the end of `~/.claude/CLAUDE.md` for Claude Code, or `~/.codex/AGENTS.md` for Codex. Create the file if it does not exist, keep what is already in it, and do not add the lines twice.
+
+   ```text
+   For any feature, bug fix or refactoring, use the `kit:task` skill before reading or editing the code, even if I do not ask. Write and run tests for what you change.
+   Before opening a pull request, merging or putting code online, use the `kit:review` skill.
+   ```
+
+   The sentence about tests matters in Codex, which is told not to write any unless you ask.
+
+3. Open a new session: the ones already open may not see me.
+
+**To check:** `claude plugin list` or `codex plugin list` shows `kit@skippy`. Then ask for a small fix in a project: your agent should start with `kit:task`, without you naming it.
 
 ## Use
 
@@ -93,6 +101,10 @@ claude plugin marketplace update skippy && claude plugin update kit@skippy
 codex plugin marketplace upgrade skippy && codex plugin add kit@skippy
 ```
 
+Coming from version 2.0? Do step 2 of the install too.
+
+To get updates without thinking about it in Claude Code, type `/plugin`, open **Marketplaces**, choose `skippy` and turn on auto-update.
+
 Remove:
 
 ```bash
@@ -100,10 +112,12 @@ claude plugin uninstall kit@skippy
 codex plugin remove kit@skippy
 ```
 
+Then delete the two lines of step 2 from your instructions.
+
 Version 1 had hooks and a setup. They are gone, and these files are no longer used. Delete the ones you have:
 
 - `.claude/kit.env` and `.claude/review/`;
-- the lines about `kit:review` and `kit-allow` in `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`;
+- the old lines about `kit-allow` and "the kit's checks" in `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md`;
 - `.github/kit/` and `.github/workflows/kit.yml`, if your team used the CI job;
 - `kit-*.toml` in `.codex/agents/` or `~/.codex/agents/`.
 

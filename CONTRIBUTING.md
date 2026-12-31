@@ -11,7 +11,7 @@ Every change starts with an [issue](https://github.com/madaagain/skippy/issues),
 ## What gets accepted
 
 - It fixes a real problem, that you can show with an example.
-- It needs no setup, and adds no script and no file to the user's project.
+- It needs no setup beyond the two lines of the README, and adds no script and no file to the user's project.
 - It works in Claude Code and in Codex. If it cannot, say why.
 - It is short. Removing a line that changes nothing is a good contribution.
 
